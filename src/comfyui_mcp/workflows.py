@@ -23,6 +23,7 @@ NODE_LOAD_IMAGE = "load_image"
 NODE_CANNY = "canny_preprocessor"
 NODE_CONTROLNET_LOADER = "controlnet_loader"
 NODE_CONTROLNET_APPLY = "controlnet_apply"
+NODE_VAE_ENCODE = "vae_encode"
 
 CONTROLNET_MODELS = {
     "canny": "controlnet-canny-sdxl-1.0-fp16.safetensors",
@@ -173,4 +174,50 @@ def build_controlnet_workflow(
     }
     workflow[NODE_KSAMPLER]["inputs"]["positive"] = [NODE_CONTROLNET_APPLY, 0]
     workflow[NODE_KSAMPLER]["inputs"]["negative"] = [NODE_CONTROLNET_APPLY, 1]
+    return workflow
+
+
+def build_img2img_workflow(
+    reference_image_name: str,
+    prompt: str,
+    denoise: float = 0.55,
+    negative_prompt: str = "",
+    checkpoint: str = "RealVisXL_V5.0_fp16.safetensors",
+    width: int = 1024,
+    height: int = 1024,
+    steps: int = 30,
+    cfg: float = 6.0,
+    sampler_name: str = "dpmpp_2m",
+    scheduler: str = "karras",
+    seed: int | None = None,
+    filename_prefix: str = "comfyui_mcp",
+    upscale: bool = False,
+    upscale_model: str = "4x-UltraSharp.pth",
+) -> dict[str, WorkflowNode]:
+    """Build a ComfyUI img2img workflow to preserve character/style consistency."""
+    workflow = build_txt2img_workflow(
+        prompt=prompt,
+        negative_prompt=negative_prompt,
+        checkpoint=checkpoint,
+        width=width,
+        height=height,
+        steps=steps,
+        cfg=cfg,
+        sampler_name=sampler_name,
+        scheduler=scheduler,
+        seed=seed,
+        filename_prefix=filename_prefix,
+        upscale=upscale,
+        upscale_model=upscale_model,
+    )
+    workflow[NODE_LOAD_IMAGE] = {
+        "class_type": "LoadImage",
+        "inputs": {"image": reference_image_name},
+    }
+    workflow[NODE_VAE_ENCODE] = {
+        "class_type": "VAEEncode",
+        "inputs": {"pixels": [NODE_LOAD_IMAGE, 0], "vae": [NODE_CHECKPOINT, 2]},
+    }
+    workflow[NODE_KSAMPLER]["inputs"]["latent_image"] = [NODE_VAE_ENCODE, 0]
+    workflow[NODE_KSAMPLER]["inputs"]["denoise"] = max(0.15, min(0.95, float(denoise)))
     return workflow

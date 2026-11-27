@@ -102,6 +102,12 @@
 - [x] **Eikairon Web Arayüzü Yeniden Tasarımı (v2 Studio UI)**
   > **Brief:** `templates/dashboard.html`, `static/css/style.css` ve `static/js/app.js` sıfırdan 4 sekmeli modern stüdyo arayüzüne (`Stüdyo`, `Galeri & Kuyruk`, `Takvim & Instagram`, `Brand Kit`) taşındı. `iconify` Lucide SVG ikonları, `GET /api/status` canlı ComfyUI/Ollama rozetleri, Lightbox galeri, 7 günlük takvim şeridi, canlı Brand Kit önizlemesi ve Toast bildirimleri eklendi.
 
+- [x] **Gelişmiş Filigran (Logo Yükleme, Opaklık & Metin Filigranı)**
+  > **Brief:** `Brand Kit` sekmesine `POST /api/brand/logo` ile PNG logo yükleme/kaldırma, `brand_logo_opacity` (`0.1–1.0`) ve `brand_watermark_text` ayarları ekle. `image_ops.py` içindeki `apply_brand_overlay` logo opaklığını ve köşe/çapraz metin filigranını uygulasın. Stüdyo'da `apply_logo` checkbox'ı ekle.
+
+- [x] **Karakter / Yapı Devamlılığı (Tek Tıkla Referans Al + Img2Img)**
+  > **Brief:** `workflows.py` içine `build_img2img_workflow` (`LoadImage` → `VAEEncode` → `KSampler(denoise=...)`) ekle. `GenerateRequest`'e `reference_filename` ve `denoise` alanları ekle. Canlı Sahne ve Galeri kartlarına **"Referans Al"** butonu koy; tıklandığında mevcut üretilen görsel dosya yüklemeye gerek kalmadan bir sonraki üretimde `ControlNet (Yapı)` veya `Img2Img (Karakter/Stil)` referansı olarak kullanılsın.
+
 ---
 
 ## Profesyonel Standart — Dağıtım & DevOps

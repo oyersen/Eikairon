@@ -262,3 +262,81 @@ async def test_secrets_crud_and_token_delete(isolated_db: Path):
             tok_del = await client.delete("/api/settings/token")
             assert tok_del.status_code == 200
             mock_del_tok.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_brand_logos_upload_list_delete(
+    isolated_db: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from social_studio import app as app_mod
+
+    logos_tmp = tmp_path / "logos"
+    monkeypatch.setattr(app_mod, "LOGOS_DIR", logos_tmp)
+
+    buf = io.BytesIO()
+    Image.new("RGBA", (64, 64), color=(255, 0, 0, 200)).save(buf, format="PNG")
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        lst = await client.get("/api/brand/logos")
+        assert lst.status_code == 200
+        assert "eikairon_sample.png" in lst.json()["logos"]
+
+        up = await client.post(
+            "/api/brand/logo",
+            files={"file": ("custom_mark.png", buf.getvalue(), "image/png")},
+        )
+        assert up.status_code == 200
+        assert up.json()["active_logo"] == "custom_mark.png"
+
+        d = await client.delete("/api/brand/logo/custom_mark.png")
+        assert d.status_code == 200
+        assert d.json()["active_logo"] == "eikairon_sample.png"
+
+
+@pytest.mark.asyncio
+async def test_generate_img2img_from_existing_output(
+    isolated_db: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from social_studio import app as app_mod
+
+    out_dir = tmp_path / "outputs"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ref_file = out_dir / "prev_frame.png"
+    Image.new("RGB", (128, 128), color=(90, 90, 90)).save(ref_file)
+    monkeypatch.setattr(app_mod, "OUTPUTS_DIR", out_dir)
+
+    gen_out = out_dir / "next_frame.png"
+    Image.new("RGB", (128, 128), color=(100, 110, 120)).save(gen_out)
+
+    with (
+        patch(
+            "social_studio.app.ensure_comfyui_running", new_callable=AsyncMock, return_value=True
+        ),
+        patch(
+            "social_studio.app._comfy.upload_image_bytes",
+            new_callable=AsyncMock,
+            return_value="uploaded_prev.png",
+        ) as mock_up,
+        patch(
+            "social_studio.app._comfy.generate_image",
+            new_callable=AsyncMock,
+            return_value=[gen_out],
+        ) as mock_gen,
+    ):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            res = await client.post(
+                "/api/generate",
+                json={
+                    "subject": "same character in library",
+                    "control_type": "img2img",
+                    "reference_filename": "prev_frame.png",
+                    "denoise": 0.45,
+                },
+            )
+            assert res.status_code == 200
+            mock_up.assert_awaited_once()
+            wf = mock_gen.call_args[0][0]
+            assert "vae_encode" in wf
+            assert wf["ksampler"]["inputs"]["denoise"] == 0.45

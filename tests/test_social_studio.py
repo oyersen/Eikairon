@@ -101,10 +101,20 @@ def test_apply_brand_overlay_adds_title_and_logo(tmp_path: Path):
         bar_color="#112233",
         logo_position="bottom-left",
         logo_scale=0.20,
+        logo_opacity=0.6,
+        watermark_text="@eikairon",
     )
     assert out == img_path
     with Image.open(out) as res:
         assert res.size == (512, 512)
+
+
+def test_ensure_sample_logo_creates_png(tmp_path: Path):
+    from social_studio.image_ops import ensure_sample_logo
+
+    logo = ensure_sample_logo(tmp_path)
+    assert logo.is_file()
+    assert logo.name == "eikairon_sample.png"
 
 
 def test_quality_profiles_exist():

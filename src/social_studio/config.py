@@ -20,6 +20,7 @@ COMFYUI_URL = os.getenv("COMFYUI_URL", f"http://{COMFYUI_HOST}:{COMFYUI_PORT}")
 OUTPUTS_DIR = Path(os.getenv("OUTPUTS_DIR", str(PROJECT_ROOT / "outputs")))
 DB_PATH = Path(os.getenv("SOCIAL_STUDIO_DB_PATH", str(PROJECT_ROOT / "social_studio.db")))
 BRAND_LOGO_PATH = Path(os.getenv("BRAND_LOGO_PATH", str(PROJECT_ROOT / "brand_logo.png")))
+LOGOS_DIR = Path(os.getenv("LOGOS_DIR", str(PROJECT_ROOT / "assets" / "logos")))
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")

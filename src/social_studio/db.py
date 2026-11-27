@@ -53,6 +53,9 @@ def init_db(db_path: Path | None = None) -> None:
             "brand_bar_color": "#0f172a",
             "brand_logo_position": "top-right",
             "brand_logo_scale": "0.16",
+            "brand_logo_opacity": "0.85",
+            "brand_watermark_text": "",
+            "active_logo": "eikairon_sample.png",
         }
         for k, v in defaults.items():
             conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))

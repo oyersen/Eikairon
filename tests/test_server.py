@@ -22,7 +22,9 @@ from comfyui_mcp.workflows import (
     NODE_SAVE_IMAGE,
     NODE_UPSCALE_LOADER,
     NODE_VAE_DECODE,
+    NODE_VAE_ENCODE,
     build_controlnet_workflow,
+    build_img2img_workflow,
     build_txt2img_workflow,
 )
 
@@ -72,6 +74,19 @@ def test_build_controlnet_workflow():
     assert wf[NODE_CONTROLNET_APPLY]["inputs"]["strength"] == 0.8
     assert wf[NODE_KSAMPLER]["inputs"]["positive"] == [NODE_CONTROLNET_APPLY, 0]
     assert wf[NODE_KSAMPLER]["inputs"]["negative"] == [NODE_CONTROLNET_APPLY, 1]
+
+
+def test_build_img2img_workflow():
+    wf = build_img2img_workflow(
+        reference_image_name="char_ref.png",
+        prompt="same character in a cafe",
+        denoise=0.45,
+        seed=77,
+    )
+    assert wf[NODE_LOAD_IMAGE]["inputs"]["image"] == "char_ref.png"
+    assert wf[NODE_VAE_ENCODE]["class_type"] == "VAEEncode"
+    assert wf[NODE_KSAMPLER]["inputs"]["latent_image"] == [NODE_VAE_ENCODE, 0]
+    assert wf[NODE_KSAMPLER]["inputs"]["denoise"] == 0.45
 
 
 @pytest.mark.asyncio

@@ -4,11 +4,12 @@ import base64
 import hmac
 import random
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Security
+from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, Security, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.security.api_key import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
@@ -16,19 +17,24 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from comfyui_mcp.client import ComfyUIClient, ComfyUIError
-from comfyui_mcp.workflows import build_controlnet_workflow, build_txt2img_workflow
+from comfyui_mcp.workflows import (
+    build_controlnet_workflow,
+    build_img2img_workflow,
+    build_txt2img_workflow,
+)
 from social_studio import config, db
 from social_studio.comfy_launcher import ensure_comfyui_running, is_comfyui_running
 from social_studio.config import (
     BRAND_LOGO_PATH,
     COMFYUI_URL,
     LLM_PROVIDER,
+    LOGOS_DIR,
     OLLAMA_URL,
     OUTPUTS_DIR,
     STATIC_DIR,
     TEMPLATES_DIR,
 )
-from social_studio.image_ops import apply_brand_overlay
+from social_studio.image_ops import apply_brand_overlay, ensure_sample_logo
 from social_studio.instagram import delete_ig_token, has_ig_token, set_ig_token
 from social_studio.llm_providers import enhance_prompt_with_llm
 from social_studio.profiles import get_profile
@@ -39,6 +45,7 @@ from social_studio.secrets_store import delete_secret, has_secret, set_secret
 OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
+LOGOS_DIR.mkdir(parents=True, exist_ok=True)
 
 _scheduler = AsyncIOScheduler()
 _comfy = ComfyUIClient(base_url=COMFYUI_URL, output_dir=OUTPUTS_DIR)
@@ -56,6 +63,7 @@ ASPECT_RATIOS = {
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init_db()
+    ensure_sample_logo(LOGOS_DIR)
     settings = db.get_settings()
     configure_scheduler(
         _scheduler,
@@ -72,6 +80,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Eikairon — Doğru anda görünen kare.", lifespan=lifespan)
 app.mount("/outputs", StaticFiles(directory=str(OUTPUTS_DIR)), name="outputs")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/logos", StaticFiles(directory=str(LOGOS_DIR)), name="logos")
 
 _api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
@@ -102,8 +111,10 @@ class GenerateRequest(BaseModel):
     apply_logo: bool = False
     upscale: bool = False
     reference_image: str | None = None
+    reference_filename: str | None = None
     control_type: str = "none"
     control_strength: float = 0.75
+    denoise: float = 0.55
     batch_count: int = 1
     platform: str = "instagram"
     lang: str = "tr"
@@ -123,6 +134,9 @@ class SettingsUpdate(BaseModel):
     brand_bar_color: str | None = None
     brand_logo_position: str | None = None
     brand_logo_scale: str | None = None
+    brand_logo_opacity: str | None = None
+    brand_watermark_text: str | None = None
+    active_logo: str | None = None
 
 
 class TokenUpdate(BaseModel):
@@ -165,19 +179,46 @@ async def api_generate(req: GenerateRequest) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail="ComfyUI motoru başlatılamadı.")
 
     ref_name: str | None = None
-    if req.reference_image and req.control_type != "none":
-        raw_b64 = req.reference_image.split(",", 1)[-1]
-        try:
-            img_bytes = base64.b64decode(raw_b64)
+    if req.control_type != "none":
+        img_bytes: bytes | None = None
+        if req.reference_image:
+            raw_b64 = req.reference_image.split(",", 1)[-1]
+            try:
+                img_bytes = base64.b64decode(raw_b64)
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=400, detail=f"Referans görsel geçersiz: {exc}"
+                ) from exc
+        elif req.reference_filename:
+            ref_path = OUTPUTS_DIR / Path(req.reference_filename).name
+            if not ref_path.is_file():
+                raise HTTPException(status_code=404, detail="Seçili referans görsel bulunamadı.")
+            img_bytes = ref_path.read_bytes()
+
+        if img_bytes is not None:
             ref_name = await _comfy.upload_image_bytes(img_bytes)
-        except Exception as exc:
-            raise HTTPException(status_code=400, detail=f"Referans görsel geçersiz: {exc}") from exc
 
     base_seed = req.seed if req.seed is not None else random.randint(0, 2**31)
     workflows = []
     for i in range(count):
         item_seed = base_seed + i
-        if ref_name is not None:
+        if ref_name is not None and req.control_type == "img2img":
+            wf = build_img2img_workflow(
+                reference_image_name=ref_name,
+                prompt=prompt,
+                denoise=req.denoise,
+                negative_prompt=req.negative_prompt,
+                checkpoint=prof.checkpoint,
+                width=width,
+                height=height,
+                steps=prof.steps,
+                cfg=prof.cfg,
+                sampler_name=prof.sampler_name,
+                scheduler=prof.scheduler,
+                seed=item_seed,
+                upscale=req.upscale,
+            )
+        elif ref_name is not None:
             wf = build_controlnet_workflow(
                 reference_image_name=ref_name,
                 prompt=prompt,
@@ -216,17 +257,22 @@ async def api_generate(req: GenerateRequest) -> dict[str, Any]:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     brand_cfg = db.get_settings()
+    active_logo_name = Path(brand_cfg.get("active_logo", "eikairon_sample.png")).name
+    candidate_logo = LOGOS_DIR / active_logo_name
+    resolved_logo = candidate_logo if candidate_logo.is_file() else BRAND_LOGO_PATH
     created_items: list[dict[str, Any]] = []
     for paths in results:
         apply_brand_overlay(
             paths[0],
             title_text=req.overlay_title,
-            logo_path=BRAND_LOGO_PATH if req.apply_logo else None,
+            logo_path=resolved_logo if req.apply_logo else None,
             font_path=brand_cfg.get("brand_font"),
             title_color=brand_cfg.get("brand_title_color", "#f8fafc"),
             bar_color=brand_cfg.get("brand_bar_color", "#0f172a"),
             logo_position=brand_cfg.get("brand_logo_position", "top-right"),  # type: ignore[arg-type]
             logo_scale=float(brand_cfg.get("brand_logo_scale", "0.16") or 0.16),
+            logo_opacity=float(brand_cfg.get("brand_logo_opacity", "0.85") or 0.85),
+            watermark_text=brand_cfg.get("brand_watermark_text", ""),
         )
         post_id = db.create_post(
             topic=req.topic,
@@ -336,6 +382,41 @@ async def api_delete_secret(secret_name: str) -> dict[str, str]:
         raise HTTPException(status_code=400, detail="Geçersiz anahtar adı.")
     delete_secret(secret_name)
     return {"status": "deleted", "secret": secret_name}
+
+
+@api_router.get("/brand/logos")
+async def api_list_logos() -> dict[str, Any]:
+    ensure_sample_logo(LOGOS_DIR)
+    files = sorted(
+        p.name
+        for p in LOGOS_DIR.iterdir()
+        if p.suffix.lower() in {".png", ".webp", ".jpg", ".jpeg"}
+    )
+    active = db.get_settings().get("active_logo", "eikairon_sample.png")
+    return {"logos": files, "active_logo": active}
+
+
+@api_router.post("/brand/logo")
+async def api_upload_logo(file: UploadFile = File(...)) -> dict[str, str]:
+    LOGOS_DIR.mkdir(parents=True, exist_ok=True)
+    safe_name = Path(file.filename or "logo.png").name
+    if Path(safe_name).suffix.lower() not in {".png", ".webp", ".jpg", ".jpeg"}:
+        raise HTTPException(status_code=400, detail="Yalnızca PNG, WebP veya JPG yüklenebilir.")
+    dest = LOGOS_DIR / safe_name
+    dest.write_bytes(await file.read())
+    db.update_settings({"active_logo": safe_name})
+    return {"status": "uploaded", "active_logo": safe_name}
+
+
+@api_router.delete("/brand/logo/{filename}")
+async def api_delete_logo(filename: str) -> dict[str, str]:
+    safe_name = Path(filename).name
+    target = LOGOS_DIR / safe_name
+    if target.is_file():
+        target.unlink()
+    remaining = ensure_sample_logo(LOGOS_DIR)
+    db.update_settings({"active_logo": remaining.name})
+    return {"status": "deleted", "active_logo": remaining.name}
 
 
 app.include_router(api_router)

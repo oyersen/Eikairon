@@ -1,5 +1,7 @@
 let allPosts = [];
 let activeFilter = 'all';
+let selectedReferenceFilename = null;
+let activeLogoName = 'eikairon_sample.png';
 
 const TAB_TITLES = {
   'studio': 'Stüdyo',
@@ -68,6 +70,7 @@ function renderGallery() {
         <div style="font-size:12px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.prompt}</div>
         <div style="display:flex; gap:6px; margin-top:auto;">
           ${approveBtn}
+          <button class="btn" style="padding:6px 10px; font-size:12px;" onclick="useAsReference('${name}')">Referans Al</button>
           <button class="btn btn-del" onclick="deletePost(${p.id})">Sil</button>
         </div>
       </div>
@@ -149,16 +152,80 @@ function updateBrandPreview() {
   const pos = document.getElementById('brand_logo_position').value;
   const titleColor = document.getElementById('brand_title_color').value;
   const barColor = document.getElementById('brand_bar_color').value;
+  const opacity = parseFloat(document.getElementById('brand_logo_opacity').value || '0.85');
   const logo = document.getElementById('bp-logo');
   const bar = document.getElementById('bp-bar');
 
   bar.style.color = titleColor;
   bar.style.background = `${barColor}cc`;
 
+  logo.innerHTML = `<img src="/logos/${activeLogoName}" style="height:26px; display:block; opacity:${opacity};" />`;
   logo.style.top = pos.startsWith('top') ? '12px' : 'auto';
   logo.style.bottom = pos.startsWith('bottom') ? '60px' : 'auto';
   logo.style.left = pos.endsWith('left') ? '12px' : 'auto';
   logo.style.right = pos.endsWith('right') ? '12px' : 'auto';
+}
+
+function useAsReference(filename) {
+  selectedReferenceFilename = filename;
+  document.getElementById('ref-active-label').innerText = `Referans: ${filename}`;
+  document.getElementById('ref-active-bar').style.display = 'flex';
+  const ctrl = document.getElementById('control_type');
+  if (ctrl.value === 'none') ctrl.value = 'img2img';
+  const studioBtn = document.querySelector('.nav-btn[data-tab="studio"]');
+  switchTab('studio', studioBtn);
+  showToast('Kare sonraki üretim için referans olarak seçildi.');
+}
+
+function clearReference() {
+  selectedReferenceFilename = null;
+  document.getElementById('ref-active-bar').style.display = 'none';
+  document.getElementById('reference_image').value = '';
+}
+
+async function loadLogos() {
+  const res = await fetch('/api/brand/logos');
+  if (!res.ok) return;
+  const data = await res.json();
+  activeLogoName = data.active_logo || 'eikairon_sample.png';
+  const sel = document.getElementById('quick-logo-select');
+  sel.innerHTML = data.logos.map(name =>
+    `<option value="${name}" ${name === activeLogoName ? 'selected' : ''}>${name}</option>`
+  ).join('');
+  updateBrandPreview();
+}
+
+async function selectActiveLogo(name) {
+  activeLogoName = name;
+  await fetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ active_logo: name })
+  });
+  updateBrandPreview();
+  showToast(`Aktif filigran: ${name}`);
+}
+
+async function uploadLogo() {
+  const input = document.getElementById('logo-upload-input');
+  if (!input.files || !input.files.length) {
+    showToast('Lütfen bir PNG/WebP/JPG dosya seçin.');
+    return;
+  }
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  const res = await fetch('/api/brand/logo', { method: 'POST', body: fd });
+  if (res.ok) {
+    input.value = '';
+    await loadLogos();
+    showToast('Logo yüklendi ve aktif edildi.');
+  }
+}
+
+async function deleteActiveLogo() {
+  await fetch(`/api/brand/logo/${encodeURIComponent(activeLogoName)}`, { method: 'DELETE' });
+  await loadLogos();
+  showToast('Logo kaldırıldı.');
 }
 
 async function loadSettings() {
@@ -189,8 +256,11 @@ async function loadSettings() {
   document.getElementById('brand_font').value = s.brand_font || 'C:/Windows/Fonts/segoeui.ttf';
   document.getElementById('brand_logo_position').value = s.brand_logo_position || 'top-right';
   document.getElementById('brand_logo_scale').value = s.brand_logo_scale || '0.16';
+  document.getElementById('brand_logo_opacity').value = s.brand_logo_opacity || '0.85';
+  document.getElementById('brand_watermark_text').value = s.brand_watermark_text || '';
   document.getElementById('brand_title_color').value = s.brand_title_color || '#f8fafc';
   document.getElementById('brand_bar_color').value = s.brand_bar_color || '#0f172a';
+  if (s.active_logo) activeLogoName = s.active_logo;
   renderWeekStrip();
   updateBrandPreview();
 }
@@ -241,10 +311,13 @@ async function generatePost() {
         negative_prompt: document.getElementById('negative_prompt').value,
         control_type: controlType,
         reference_image: referenceImage,
+        reference_filename: referenceImage ? null : selectedReferenceFilename,
+        denoise: parseFloat(document.getElementById('denoise').value || '0.55'),
         platform: document.getElementById('platform').value,
         lang: document.getElementById('lang').value,
         llm_provider: document.getElementById('llm_provider').value,
         batch_count: parseInt(document.getElementById('batch_count').value || '1', 10),
+        apply_logo: document.getElementById('apply_logo').checked,
         upscale: document.getElementById('upscale').checked
       })
     });
@@ -263,6 +336,7 @@ async function generatePost() {
     document.getElementById('stage-caption').innerText = data.caption;
     document.getElementById('stage-meta').style.display = 'block';
     document.getElementById('stage-approve').onclick = () => approvePost(data.id);
+    document.getElementById('stage-ref').onclick = () => useAsReference(name);
     document.getElementById('genStatus').innerText = `${data.count || 1} adet kare üretildi!`;
     showToast(`${data.count || 1} adet kare hazır.`);
     loadPosts();
@@ -285,6 +359,8 @@ async function saveSettings() {
       brand_font: document.getElementById('brand_font').value,
       brand_logo_position: document.getElementById('brand_logo_position').value,
       brand_logo_scale: document.getElementById('brand_logo_scale').value,
+      brand_logo_opacity: document.getElementById('brand_logo_opacity').value,
+      brand_watermark_text: document.getElementById('brand_watermark_text').value,
       brand_title_color: document.getElementById('brand_title_color').value,
       brand_bar_color: document.getElementById('brand_bar_color').value
     })
@@ -341,4 +417,5 @@ async function deleteSecretKey(name) {
 
 checkStatus();
 loadSettings();
+loadLogos();
 loadPosts();
