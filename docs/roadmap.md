@@ -112,7 +112,7 @@
 
 ## Profesyonel Standart — Dağıtım & DevOps
 
-- [ ] **Windows `.exe` / installer**
+- [x] **Windows `.exe` / installer**
   > **Brief:** Dev bağımlılıklarına `pyinstaller>=6.0.0` ekle. `social_studio.spec` dosyası oluştur: `Analysis` bloğunda `datas=[("templates", "templates"), ("static", "static")]` ekle, `hiddenimports=["social_studio", "comfyui_mcp"]` belirt. `pyinstaller social_studio.spec --distpath dist/` ile bundle üret. `installer/setup.iss` Inno Setup scripti oluştur: uygulama adı, versiyon, kurulum dizini (`%PROGRAMFILES%\SocialStudio`), başlat menüsü kısayolu ve `start_comfyui.bat` eşlikçisi dahil edilsin.
 
 ---

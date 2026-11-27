@@ -1,4 +1,4 @@
-.PHONY: setup dev test lint bump
+.PHONY: setup dev test lint bump build
 
 setup:
 	python -m venv .venv
@@ -16,3 +16,6 @@ lint:
 
 bump:
 	.\.venv\Scripts\cz bump --changelog
+
+build:
+	.\.venv\Scripts\pyinstaller --noconfirm eikairon.spec

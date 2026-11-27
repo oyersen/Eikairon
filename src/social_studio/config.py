@@ -1,6 +1,7 @@
 """Centralized configuration loaded from .env with platform-safe defaults."""
 
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -8,7 +9,12 @@ from platformdirs import user_data_dir
 
 load_dotenv()
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if getattr(sys, "frozen", False):
+    BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+    PROJECT_ROOT = Path(sys.executable).parent
+else:
+    PROJECT_ROOT = Path(__file__).resolve().parents[2]
+    BUNDLE_DIR = PROJECT_ROOT
 DATA_DIR = Path(
     os.getenv("SOCIAL_STUDIO_DATA_DIR") or user_data_dir("SocialStudio", "SocialStudio")
 )
@@ -31,5 +37,5 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-3-5-haiku-latest")
 SOCIAL_STUDIO_API_KEY = os.getenv("SOCIAL_STUDIO_API_KEY", "")
 
-TEMPLATES_DIR = PROJECT_ROOT / "templates"
-STATIC_DIR = PROJECT_ROOT / "static"
+TEMPLATES_DIR = BUNDLE_DIR / "templates"
+STATIC_DIR = BUNDLE_DIR / "static"
