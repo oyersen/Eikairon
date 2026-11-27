@@ -25,7 +25,7 @@ class ComfyUIClient:
         self,
         base_url: str = DEFAULT_COMFYUI_URL,
         output_dir: str | Path = DEFAULT_OUTPUT_DIR,
-        timeout: float = 120.0,
+        timeout: float = 300.0,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.ws_url = self.base_url.replace("http://", "ws://").replace("https://", "wss://")
@@ -108,7 +108,9 @@ class ComfyUIClient:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.get(f"{self.base_url}/view", params=params)
             resp.raise_for_status()
-            dest = self.output_dir / filename
+            stem = Path(filename).stem
+            suffix = Path(filename).suffix or ".png"
+            dest = self.output_dir / f"{stem}_{uuid.uuid4().hex[:6]}{suffix}"
             dest.write_bytes(resp.content)
             return dest.resolve()
 

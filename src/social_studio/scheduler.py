@@ -11,6 +11,7 @@ from comfyui_mcp.client import ComfyUIClient
 from comfyui_mcp.workflows import build_txt2img_workflow
 from social_studio import db
 from social_studio.instagram import InstagramClient, InstagramError, get_ig_token
+from social_studio.profiles import get_profile
 from social_studio.prompt_gen import build_prompt_and_caption
 
 logger = logging.getLogger(__name__)
@@ -29,8 +30,19 @@ async def run_scheduled_slot(
     if post is None:
         topic = settings.get("auto_topic", "minimalist workspace aesthetic")
         prompt, caption = build_prompt_and_caption(topic)
+        prof = get_profile("studio_sdxl")
         client = comfy_client or ComfyUIClient()
-        paths = await client.generate_image(build_txt2img_workflow(prompt=prompt))
+        wf = build_txt2img_workflow(
+            prompt=prompt,
+            checkpoint=prof.checkpoint,
+            width=1024,
+            height=1024,
+            steps=prof.steps,
+            cfg=prof.cfg,
+            sampler_name=prof.sampler_name,
+            scheduler=prof.scheduler,
+        )
+        paths = await client.generate_image(wf)
         post_id = db.create_post(
             topic=topic,
             prompt=prompt,

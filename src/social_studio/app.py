@@ -1,6 +1,5 @@
 """FastAPI web application for Local Social Media Content Studio."""
 
-import asyncio
 import base64
 import hmac
 import random
@@ -212,7 +211,7 @@ async def api_generate(req: GenerateRequest) -> dict[str, Any]:
         workflows.append(wf)
 
     try:
-        results = await asyncio.gather(*[_comfy.generate_image(wf) for wf in workflows])
+        results = [await _comfy.generate_image(wf) for wf in workflows]
     except ComfyUIError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 

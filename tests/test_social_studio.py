@@ -171,3 +171,7 @@ async def test_llm_providers_and_fallback():
     ):
         fallback = await enhance_prompt_with_llm("luxury watch", provider_id="ollama")
         assert fallback == "luxury watch"
+
+    from social_studio.llm_providers import _clean_llm_prompt
+
+    assert _clean_llm_prompt('Prompt: "a cozy desk, warm light"') == "a cozy desk, warm light"

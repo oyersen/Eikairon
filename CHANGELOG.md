@@ -4,6 +4,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fix & Hardening
+- **llm_providers**: Release Ollama VRAM immediately after prompt generation (`keep_alive: 0`) to prevent 8 GB VRAM contention with ComfyUI, and strip wrapper prefixes/quotes from LLM responses.
+- **client**: Increase ComfyUI WebSocket timeout to `300s` and append a short UUID suffix to downloaded filenames to prevent overwrites.
+- **app**: Execute batch image generations sequentially on single-GPU setups to avoid queue timeouts.
+- **scheduler**: Use `studio_sdxl` (1024×1024) profile instead of 512px turbo defaults for automated slots.
+
 ## v0.1.0
 
 ### Feat

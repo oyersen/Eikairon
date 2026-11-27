@@ -26,6 +26,14 @@ SYSTEM_INSTRUCTION = (
 )
 
 
+def _clean_llm_prompt(text: str) -> str:
+    cleaned = text.strip().strip('"').strip("'")
+    for prefix in ("Base prompt:", "Prompt:", "Final prompt:", "SDXL prompt:"):
+        if cleaned.lower().startswith(prefix.lower()):
+            cleaned = cleaned[len(prefix) :].strip()
+    return " ".join(cleaned.splitlines()).strip()
+
+
 class PromptEnhancerProvider(Protocol):
     async def enhance(self, base_prompt: str) -> str: ...
 
@@ -40,12 +48,12 @@ class OllamaProvider:
             "model": self.model,
             "prompt": f"{SYSTEM_INSTRUCTION}\n\nBase prompt: {base_prompt}",
             "stream": False,
-            "keep_alive": "10m",
+            "keep_alive": 0,
         }
         async with httpx.AsyncClient(timeout=60.0) as client:
             resp = await client.post(f"{self.base_url}/api/generate", json=payload)
             resp.raise_for_status()
-            return str(resp.json()["response"]).strip()
+            return _clean_llm_prompt(str(resp.json()["response"]))
 
 
 class OpenAIProvider:
