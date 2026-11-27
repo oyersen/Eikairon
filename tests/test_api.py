@@ -340,3 +340,33 @@ async def test_generate_img2img_from_existing_output(
             wf = mock_gen.call_args[0][0]
             assert "vae_encode" in wf
             assert wf["ksampler"]["inputs"]["denoise"] == 0.45
+
+
+@pytest.mark.asyncio
+async def test_publish_post_multi_platform(isolated_db: Path, tmp_path: Path):
+    img = tmp_path / "pub.png"
+    Image.new("RGB", (64, 64), color=(10, 20, 30)).save(img)
+    post_id = db.create_post(
+        topic="launch",
+        prompt="launch shot",
+        caption="Hello World",
+        image_path=str(img),
+        status="draft",
+        db_path=isolated_db,
+    )
+
+    mock_pub = AsyncMock()
+    mock_pub.publish.return_value = "fb_post_123"
+
+    with patch("social_studio.app.get_publisher", return_value=mock_pub):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            res = await client.post(
+                f"/api/posts/{post_id}/publish",
+                json={"platform": "facebook"},
+            )
+            assert res.status_code == 200
+            data = res.json()
+            assert data["status"] == "published"
+            assert data["platform"] == "facebook"
+            assert data["media_id"] == "fb_post_123"

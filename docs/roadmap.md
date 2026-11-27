@@ -13,8 +13,8 @@
 - [x] **Faz 3 — Brand Kit & GPU Profilleri:** Pillow logo/filigran/başlık, ComfyUI Otomatik Başlatma, `fast_turbo` / `studio_sdxl` profilleri, Prompt Enhancer
 - [x] **Faz 4 — Batch & İçerik Takvimi:** Toplu görsel üretimi (Carousel modu, hook/hashtag setleri)
   > **Brief:** `POST /api/generate` endpoint'ine `batch_count: int = 1` parametresi ekle. `asyncio.gather` ile `_comfy.generate_image(workflow)` çağrılarını paralelleştir. Her görsel ayrı bir `posts` kaydı olarak `db.create_post` ile yazılsın. Arayüzde "Kaç adet üretilsin?" sayı girişi ekle.
-- [ ] **Faz 5 — Yayın & Paketleme:** Canlı Instagram yayını (`instagrapi` / resmi Graph API) + Windows `.exe` (`Inno Setup`)
-  > **Brief:** `src/social_studio/instagram.py` içindeki taslak `publish` fonksiyonunu `instagrapi` ile gerçek yayın yapacak şekilde tamamla. `scheduler.py`'deki görev tetiklendiğinde `db.get_next_queued_post()` → `instagram.publish()` → `db.update_post_status(id, "published")` akışını kur. Paketleme için `pyinstaller --onedir` ile `social_studio` bundle'ı oluştur, `Inno Setup` scripti ile Windows installer yap.
+- [ ] **Faz 5 — Çoklu Sosyal Medya Yayını & Paketleme:** `SocialPublisher` eklenti mimarisi (Instagram, Facebook, YouTube, LinkedIn) + Windows `.exe` (`Inno Setup`)
+  > **Brief:** `src/social_studio/publishers.py` içinde `SocialPublisher` protokolü kur: `InstagramPublisher` (Meta Graph API), `FacebookPublisher` (Graph API `/{page_id}/photos`), `LinkedInPublisher` (UGC API) ve `YouTubePublisher` (Data API v3). Tüm platform token'ları `secrets_store.py` (`keyring`) ile yönetilsin. Galeri'ye platform seçmeli **"Şimdi Yayınla"** (`POST /api/posts/{id}/publish`) ekle. Paketleme için `launcher.py` + `pyinstaller` + `Inno Setup` installer oluştur.
 
 ---
 

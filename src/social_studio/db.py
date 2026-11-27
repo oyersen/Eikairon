@@ -44,6 +44,8 @@ def init_db(db_path: Path | None = None) -> None:
         )
         defaults = {
             "ig_user_id": "",
+            "fb_page_id": "",
+            "linkedin_author_urn": "",
             "schedule_times": "09:00,13:00,18:00,21:00",
             "timezone": "Europe/Istanbul",
             "auto_topic": "minimalist workspace aesthetic",
@@ -86,6 +88,12 @@ def list_posts(db_path: Path | None = None) -> list[dict[str, Any]]:
     with get_connection(db_path) as conn:
         rows = conn.execute("SELECT * FROM posts ORDER BY id DESC").fetchall()
         return [dict(r) for r in rows]
+
+
+def get_post(post_id: int, db_path: Path | None = None) -> dict[str, Any] | None:
+    with get_connection(db_path) as conn:
+        row = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
+        return dict(row) if row else None
 
 
 def get_next_queued_post(db_path: Path | None = None) -> dict[str, Any] | None:

@@ -39,6 +39,7 @@ from social_studio.instagram import delete_ig_token, has_ig_token, set_ig_token
 from social_studio.llm_providers import enhance_prompt_with_llm
 from social_studio.profiles import get_profile
 from social_studio.prompt_gen import build_prompt_and_caption
+from social_studio.publishers import PublishError, get_publisher
 from social_studio.scheduler import configure_scheduler
 from social_studio.secrets_store import delete_secret, has_secret, set_secret
 
@@ -124,6 +125,8 @@ class GenerateRequest(BaseModel):
 
 class SettingsUpdate(BaseModel):
     ig_user_id: str | None = None
+    fb_page_id: str | None = None
+    linkedin_author_urn: str | None = None
     public_base_url: str | None = None
     schedule_times: str | None = None
     timezone: str | None = None
@@ -147,9 +150,22 @@ class TokenUpdate(BaseModel):
 class SecretsUpdate(BaseModel):
     openai_api_key: str | None = None
     anthropic_api_key: str | None = None
+    fb_access_token: str | None = None
+    linkedin_access_token: str | None = None
+    youtube_access_token: str | None = None
 
 
-ALLOWED_SECRET_KEYS = {"openai_api_key", "anthropic_api_key"}
+class PublishRequest(BaseModel):
+    platform: str = "instagram"
+
+
+ALLOWED_SECRET_KEYS = {
+    "openai_api_key",
+    "anthropic_api_key",
+    "fb_access_token",
+    "linkedin_access_token",
+    "youtube_access_token",
+}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -299,6 +315,24 @@ async def api_approve_post(post_id: int) -> dict[str, str]:
     return {"status": "queued"}
 
 
+@api_router.post("/posts/{post_id}/publish")
+async def api_publish_post(post_id: int, req: PublishRequest) -> dict[str, str]:
+    post = db.get_post(post_id)
+    if post is None:
+        raise HTTPException(status_code=404, detail="Gönderi bulunamadı.")
+    cfg = db.get_settings()
+    public_base = cfg.get("public_base_url", "").rstrip("/")
+    img_path = Path(post["image_path"])
+    img_url = f"{public_base}/outputs/{img_path.name}" if public_base else ""
+    try:
+        publisher = get_publisher(req.platform, cfg)
+        media_id = await publisher.publish(img_path, post["caption"], image_url=img_url)
+    except PublishError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    db.update_post_status(post_id, status="published", ig_media_id=media_id)
+    return {"status": "published", "platform": req.platform, "media_id": media_id}
+
+
 @api_router.delete("/posts/{post_id}")
 async def api_delete_post(post_id: int) -> dict[str, str]:
     db.delete_post(post_id)
@@ -314,6 +348,9 @@ async def api_posts() -> list[dict[str, Any]]:
 async def api_get_settings() -> dict[str, str]:
     cfg = db.get_settings()
     cfg["ig_token_set"] = "true" if has_ig_token(cfg.get("ig_user_id", "")) else "false"
+    cfg["fb_token_set"] = "true" if has_secret("fb_access_token") else "false"
+    cfg["linkedin_token_set"] = "true" if has_secret("linkedin_access_token") else "false"
+    cfg["youtube_token_set"] = "true" if has_secret("youtube_access_token") else "false"
     cfg["openai_key_set"] = (
         "true" if (has_secret("openai_api_key") or config.OPENAI_API_KEY) else "false"
     )
@@ -365,14 +402,17 @@ async def api_delete_token() -> dict[str, str]:
 
 @api_router.post("/settings/secrets")
 async def api_update_secrets(req: SecretsUpdate) -> dict[str, str]:
-    if req.openai_api_key and req.openai_api_key.strip():
-        set_secret("openai_api_key", req.openai_api_key)
-    if req.anthropic_api_key and req.anthropic_api_key.strip():
-        set_secret("anthropic_api_key", req.anthropic_api_key)
+    for key in ALLOWED_SECRET_KEYS:
+        val = getattr(req, key, None)
+        if val and val.strip():
+            set_secret(key, val)
     return {
         "status": "saved",
         "openai_key_set": "true" if has_secret("openai_api_key") else "false",
         "anthropic_key_set": "true" if has_secret("anthropic_api_key") else "false",
+        "fb_token_set": "true" if has_secret("fb_access_token") else "false",
+        "linkedin_token_set": "true" if has_secret("linkedin_access_token") else "false",
+        "youtube_token_set": "true" if has_secret("youtube_access_token") else "false",
     }
 
 

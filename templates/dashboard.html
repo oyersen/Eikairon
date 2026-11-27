@@ -288,6 +288,45 @@
               <button class="btn btn-del" onclick="deleteToken()">Token'ı Kaldır</button>
             </div>
           </div>
+
+          <div class="card" style="margin-top:20px;">
+            <h3 class="card-title">Diğer Sosyal Medya Bağlantıları (Facebook, LinkedIn, YouTube)</h3>
+            <div class="form-grid-2">
+              <div class="field-group">
+                <label class="field-label" for="fb_page_id">Facebook Page ID</label>
+                <input id="fb_page_id" placeholder="Facebook Sayfa ID" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="fb_access_token">Facebook Page Token <span id="fb-token-badge" class="badge"></span></label>
+                <div style="display:flex; gap:8px;">
+                  <input id="fb_access_token" type="password" placeholder="EAA..." />
+                  <button class="btn btn-del" onclick="deleteSecretKey('fb_access_token')">Kaldır</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="linkedin_author_urn">LinkedIn Author URN</label>
+                <input id="linkedin_author_urn" placeholder="urn:li:person:..." />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="linkedin_access_token">LinkedIn Token <span id="linkedin-token-badge" class="badge"></span></label>
+                <div style="display:flex; gap:8px;">
+                  <input id="linkedin_access_token" type="password" placeholder="AQ..." />
+                  <button class="btn btn-del" onclick="deleteSecretKey('linkedin_access_token')">Kaldır</button>
+                </div>
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="youtube_access_token">YouTube Data API Token <span id="youtube-token-badge" class="badge"></span></label>
+              <div style="display:flex; gap:8px;">
+                <input id="youtube_access_token" type="password" placeholder="ya29..." />
+                <button class="btn btn-del" onclick="deleteSecretKey('youtube_access_token')">Kaldır</button>
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn" onclick="saveSettings()">Kimlikleri Kaydet</button>
+              <button class="btn btn-secure" onclick="saveSocialTokens()">Sosyal Tokenları Kaydet (Şifreli)</button>
+            </div>
+          </div>
         </section>
 
         <!-- TAB 4: BRAND KIT -->

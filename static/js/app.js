@@ -68,8 +68,9 @@ function renderGallery() {
       <div class="post-body">
         <div><span class="badge ${p.status}">${p.status}</span></div>
         <div style="font-size:12px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.prompt}</div>
-        <div style="display:flex; gap:6px; margin-top:auto;">
+        <div style="display:flex; gap:6px; margin-top:auto; flex-wrap:wrap;">
           ${approveBtn}
+          <button class="btn btn-secure" style="padding:6px 10px; font-size:12px;" onclick="publishPost(${p.id}, 'facebook')">FB Yayınla</button>
           <button class="btn" style="padding:6px 10px; font-size:12px;" onclick="useAsReference('${name}')">Referans Al</button>
           <button class="btn btn-del" onclick="deletePost(${p.id})">Sil</button>
         </div>
@@ -103,6 +104,21 @@ function closeLightbox() {
 async function approvePost(id) {
   await fetch(`/api/posts/${id}/approve`, { method: 'POST' });
   showToast('Kare kuyruğa alındı.');
+  loadPosts();
+}
+
+async function publishPost(id, platform) {
+  const res = await fetch(`/api/posts/${id}/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ platform })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data.detail || 'Yayın başarısız.');
+    return;
+  }
+  showToast(`${platform} üzerinde yayınlandı!`);
   loadPosts();
 }
 
@@ -235,6 +251,8 @@ async function loadSettings() {
   document.getElementById('timezone').value = s.timezone || 'Europe/Istanbul';
   document.getElementById('auto_topic').value = s.auto_topic || '';
   document.getElementById('ig_user_id').value = s.ig_user_id || '';
+  document.getElementById('fb_page_id').value = s.fb_page_id || '';
+  document.getElementById('linkedin_author_urn').value = s.linkedin_author_urn || '';
   document.getElementById('ig_access_token').value = '';
   document.getElementById('ig_access_token').placeholder = s.ig_token_set === 'true'
     ? 'Instagram Access Token (Kayıtlı - Şifreli)'
@@ -251,6 +269,18 @@ async function loadSettings() {
   const antBadge = document.getElementById('anthropic-key-badge');
   antBadge.className = `badge ${s.anthropic_key_set === 'true' ? 'queued' : 'draft'}`;
   antBadge.innerText = s.anthropic_key_set === 'true' ? 'Kayıtlı' : 'Yok';
+
+  const fbBadge = document.getElementById('fb-token-badge');
+  fbBadge.className = `badge ${s.fb_token_set === 'true' ? 'queued' : 'draft'}`;
+  fbBadge.innerText = s.fb_token_set === 'true' ? 'Kayıtlı' : 'Yok';
+
+  const liBadge = document.getElementById('linkedin-token-badge');
+  liBadge.className = `badge ${s.linkedin_token_set === 'true' ? 'queued' : 'draft'}`;
+  liBadge.innerText = s.linkedin_token_set === 'true' ? 'Kayıtlı' : 'Yok';
+
+  const ytBadge = document.getElementById('youtube-token-badge');
+  ytBadge.className = `badge ${s.youtube_token_set === 'true' ? 'queued' : 'draft'}`;
+  ytBadge.innerText = s.youtube_token_set === 'true' ? 'Kayıtlı' : 'Yok';
 
   document.getElementById('auto_enabled').checked = s.auto_enabled === 'true';
   document.getElementById('brand_font').value = s.brand_font || 'C:/Windows/Fonts/segoeui.ttf';
@@ -355,6 +385,8 @@ async function saveSettings() {
       timezone: document.getElementById('timezone').value,
       auto_topic: document.getElementById('auto_topic').value,
       ig_user_id: document.getElementById('ig_user_id').value,
+      fb_page_id: document.getElementById('fb_page_id').value,
+      linkedin_author_urn: document.getElementById('linkedin_author_urn').value,
       auto_enabled: document.getElementById('auto_enabled').checked ? 'true' : 'false',
       brand_font: document.getElementById('brand_font').value,
       brand_logo_position: document.getElementById('brand_logo_position').value,
@@ -412,7 +444,27 @@ async function saveSecrets() {
 async function deleteSecretKey(name) {
   await fetch(`/api/settings/secrets/${name}`, { method: 'DELETE' });
   loadSettings();
-  showToast('API anahtarı kaldırıldı.');
+  showToast('Anahtar kaldırıldı.');
+}
+
+async function saveSocialTokens() {
+  const fb_access_token = document.getElementById('fb_access_token').value;
+  const linkedin_access_token = document.getElementById('linkedin_access_token').value;
+  const youtube_access_token = document.getElementById('youtube_access_token').value;
+  if (!fb_access_token && !linkedin_access_token && !youtube_access_token) {
+    showToast('Kaydedilecek en az bir sosyal medya tokenı girin.');
+    return;
+  }
+  await fetch('/api/settings/secrets', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fb_access_token, linkedin_access_token, youtube_access_token })
+  });
+  document.getElementById('fb_access_token').value = '';
+  document.getElementById('linkedin_access_token').value = '';
+  document.getElementById('youtube_access_token').value = '';
+  loadSettings();
+  showToast('Sosyal medya tokenları şifreli olarak kaydedildi.');
 }
 
 checkStatus();
