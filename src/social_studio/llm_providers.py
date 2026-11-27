@@ -27,11 +27,11 @@ SYSTEM_INSTRUCTION = (
 
 
 def _clean_llm_prompt(text: str) -> str:
-    cleaned = text.strip().strip('"').strip("'")
+    cleaned = " ".join(text.strip().splitlines()).strip()
     for prefix in ("Base prompt:", "Prompt:", "Final prompt:", "SDXL prompt:"):
         if cleaned.lower().startswith(prefix.lower()):
             cleaned = cleaned[len(prefix) :].strip()
-    return " ".join(cleaned.splitlines()).strip()
+    return cleaned.strip('"').strip("'").strip()
 
 
 class PromptEnhancerProvider(Protocol):
