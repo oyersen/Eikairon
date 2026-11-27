@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Eikairon — Doğru anda görünen kare.</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23f59e0b'/><text x='16' y='22' font-size='18' font-weight='bold' text-anchor='middle' fill='%2309090b'>E</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-mark">E</div>
+        <div>
+          <div class="brand-title">Eikairon</div>
+          <div class="brand-sub">Doğru anda görünen kare.</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Ana Menü">
+        <button class="nav-btn active" data-tab="studio" onclick="switchTab('studio', this)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4m2-2h-4"/><circle cx="4" cy="20" r="2"/></svg>
+          Stüdyo
+        </button>
+        <button class="nav-btn" data-tab="gallery-tab" onclick="switchTab('gallery-tab', this)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect width="14" height="14" x="8" y="2" rx="2"/></svg>
+          Galeri &amp; Kuyruk
+        </button>
+        <button class="nav-btn" data-tab="calendar-tab" onclick="switchTab('calendar-tab', this)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3m8-3v3"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg>
+          Takvim &amp; Instagram
+        </button>
+        <button class="nav-btn" data-tab="brand-tab" onclick="switchTab('brand-tab', this)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/></svg>
+          Brand Kit
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <span>ComfyUI GPU</span>
+          <span class="status-dot"><span id="dot-comfy" class="dot"></span><span id="lbl-comfy">...</span></span>
+        </div>
+        <div class="status-row">
+          <span>Ollama AI</span>
+          <span class="status-dot"><span id="dot-ollama" class="dot"></span><span id="lbl-ollama">...</span></span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <h2 id="topbar-title">Stüdyo</h2>
+        <div class="topbar-meta">RTX 5050 Yerel Üretim Motoru</div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: STUDIO -->
+        <section id="studio" class="tab-panel active">
+          <div class="studio-grid">
+            <div class="card">
+              <h3 class="card-title">Sahne Kurgusu</h3>
+              <div class="field-group">
+                <label class="field-label" for="subject">Ana Özne (Ne?)</label>
+                <input id="subject" type="text" placeholder="Örn: lüks mekanik kol saati" />
+              </div>
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label class="field-label" for="setting">Ortam / Mekan</label>
+                  <input id="setting" type="text" placeholder="Örn: siyah mermer masa" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="details">Ek Detaylar</label>
+                  <input id="details" type="text" placeholder="Örn: su damlaları, sıcak yansıma" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label class="field-label" for="profile_id">Model Profili</label>
+                  <select id="profile_id">
+                    <option value="realvisxl" selected>RealVisXL V5.0 (Fotorealizm - 30 Adım)</option>
+                    <option value="juggernaut_xl">Juggernaut XL v9 (Sinematik - 35 Adım)</option>
+                    <option value="studio_sdxl">SDXL 1.0 Base (Stüdyo - 25 Adım)</option>
+                    <option value="fast_turbo">SDXL Turbo (Hızlı Taslak - 6 Adım)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="llm_provider">Prompt İyileştirici (AI)</label>
+                  <select id="llm_provider">
+                    <option value="ollama" selected>Ollama (Yerel - Varsayılan)</option>
+                    <option value="none">Kural Tabanlı (Çevrimdışı)</option>
+                    <option value="openai">OpenAI API</option>
+                    <option value="anthropic">Claude API</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <span class="field-label">En-Boy Oranı</span>
+                <div class="ratio-pills" id="ratio-pills">
+                  <button type="button" class="ratio-pill active" data-ratio="1:1" onclick="selectRatio('1:1', this)">1:1 Kare</button>
+                  <button type="button" class="ratio-pill" data-ratio="4:5" onclick="selectRatio('4:5', this)">4:5 Dikey</button>
+                  <button type="button" class="ratio-pill" data-ratio="9:16" onclick="selectRatio('9:16', this)">9:16 Story</button>
+                  <button type="button" class="ratio-pill" data-ratio="16:9" onclick="selectRatio('16:9', this)">16:9 Yatay</button>
+                  <button type="button" class="ratio-pill" data-ratio="fast_512" onclick="selectRatio('fast_512', this)">512px Test</button>
+                </div>
+                <input id="aspect_ratio" type="hidden" value="1:1" />
+              </div>
+
+              <details class="accordion">
+                <summary>Kamera, Işık &amp; Film Stili</summary>
+                <div class="accordion-body form-grid-2">
+                  <select id="shot_type">
+                    <option value="auto">Çekim: Otomatik</option>
+                    <option value="product">Ürün Çekimi</option>
+                    <option value="portrait">Portre</option>
+                    <option value="street">Sokak</option>
+                    <option value="food">Yemek / Gastronomi</option>
+                    <option value="landscape">Manzara</option>
+                    <option value="architecture">Mimari</option>
+                  </select>
+                  <select id="lens">
+                    <option value="auto">Lens: Otomatik</option>
+                    <option value="85mm">85mm f/1.4 (Bokeh)</option>
+                    <option value="50mm">50mm f/1.8 (Doğal)</option>
+                    <option value="35mm">35mm (Sokak)</option>
+                    <option value="macro">Macro (Yakın Çekim)</option>
+                    <option value="wide">16mm Geniş Açı</option>
+                  </select>
+                  <select id="lighting">
+                    <option value="auto">Işık: Sinematik</option>
+                    <option value="golden_hour">Altın Saat</option>
+                    <option value="studio">Stüdyo Softbox</option>
+                    <option value="window">Pencere Işığı</option>
+                    <option value="neon">Neon / Gece</option>
+                    <option value="dramatic">Dramatik Gölge</option>
+                  </select>
+                  <select id="film_style">
+                    <option value="auto">Ton: Doğal 8K</option>
+                    <option value="kodak_portra">Kodak Portra 400</option>
+                    <option value="fuji_velvia">Fujifilm Velvia</option>
+                    <option value="bw_leica">Siyah-Beyaz Leica</option>
+                    <option value="teal_orange">Teal &amp; Orange</option>
+                    <option value="minimal_pastel">Minimalist Pastel</option>
+                  </select>
+                </div>
+              </details>
+
+              <details class="accordion">
+                <summary>ControlNet Referans &amp; Çıktı Seçenekleri</summary>
+                <div class="accordion-body">
+                  <div class="form-grid-2" style="margin-bottom:10px;">
+                    <select id="control_type">
+                      <option value="none">ControlNet: Yok</option>
+                      <option value="canny">ControlNet: Canny (Kompozisyon)</option>
+                    </select>
+                    <input id="reference_image" type="file" accept="image/*" />
+                  </div>
+                  <div class="form-grid-3" style="margin-bottom:10px;">
+                    <select id="platform">
+                      <option value="instagram">Instagram</option>
+                      <option value="linkedin">LinkedIn</option>
+                    </select>
+                    <select id="lang">
+                      <option value="tr">Caption: TR</option>
+                      <option value="en">Caption: EN</option>
+                    </select>
+                    <input id="batch_count" type="number" min="1" max="5" value="1" title="Adet (1-5)" />
+                  </div>
+                  <div class="form-grid-2" style="margin-bottom:10px;">
+                    <input id="overlay_title" type="text" placeholder="Görsel Üzeri Başlık (opsiyonel)" />
+                    <input id="negative_prompt" type="text" value="blurry, watermark, text, low quality, deformed" placeholder="Negatif prompt" />
+                  </div>
+                  <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
+                    <input id="upscale" type="checkbox" /> 2x Upscale (4x-UltraSharp)
+                  </label>
+                  <input id="quality" type="hidden" value="balanced" />
+                </div>
+              </details>
+
+              <button id="btn-generate" class="btn btn-primary" onclick="generatePost()">Kareyi Üret</button>
+              <p id="genStatus" style="font-size:12.5px; color:var(--accent); margin:10px 0 0 0;"></p>
+            </div>
+
+            <!-- Live Stage -->
+            <div class="card">
+              <h3 class="card-title">Canlı Sahne</h3>
+              <div class="stage-frame">
+                <div id="stage-skeleton" class="skeleton">RTX 5050 kareyi işliyor...</div>
+                <img id="stage-img" src="" alt="Üretilen kare" style="display:none;" />
+                <div id="stage-empty" class="stage-placeholder">
+                  Ürettiğiniz kare burada görünecek.<br />Sol panelden sahnenizi kurgulayın.
+                </div>
+              </div>
+              <div id="stage-meta" style="display:none; margin-top:14px;">
+                <div class="field-group">
+                  <span class="field-label">Kullanılan Prompt (EN)</span>
+                  <div id="stage-prompt" class="mono-box"></div>
+                </div>
+                <div class="field-group">
+                  <span class="field-label">Sosyal Medya Metni</span>
+                  <div id="stage-caption" class="mono-box"></div>
+                </div>
+                <div style="display:flex; gap:10px;">
+                  <button id="stage-approve" class="btn btn-ok" style="flex:1;">Onayla (Kuyruğa Al)</button>
+                  <button class="btn" onclick="copyText('stage-caption')">Metni Kopyala</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: GALLERY -->
+        <section id="gallery-tab" class="tab-panel">
+          <div class="filter-bar">
+            <button class="filter-pill active" onclick="filterGallery('all', this)">Tümü</button>
+            <button class="filter-pill" onclick="filterGallery('draft', this)">Taslaklar</button>
+            <button class="filter-pill" onclick="filterGallery('queued', this)">Kuyruktakiler</button>
+            <button class="filter-pill" onclick="filterGallery('published', this)">Yayındakiler</button>
+          </div>
+          <div id="gallery" class="gallery-grid"></div>
+        </section>
+
+        <!-- TAB 3: CALENDAR & INSTAGRAM -->
+        <section id="calendar-tab" class="tab-panel">
+          <div class="card" style="margin-bottom:20px;">
+            <h3 class="card-title">Haftalık İçerik Takvimi &amp; Otomasyon</h3>
+            <div class="form-grid-3">
+              <div class="field-group">
+                <label class="field-label" for="schedule_times">Zamanlama Kuralı</label>
+                <input id="schedule_times" placeholder="09:00,13:00 veya MON,WED@09:00" oninput="renderWeekStrip()" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="timezone">Saat Dilimi</label>
+                <select id="timezone">
+                  <option value="Europe/Istanbul">Europe/Istanbul</option>
+                  <option value="UTC">UTC</option>
+                  <option value="America/New_York">America/New_York</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="auto_topic">Otomatik Konu</label>
+                <input id="auto_topic" placeholder="Otomatik üretim konusu" />
+              </div>
+            </div>
+            <div id="week-strip" class="week-strip"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Instagram Bağlantısı (Şifreli Keyring) <span id="ig-token-badge" class="badge"></span></h3>
+            <div class="form-grid-2">
+              <div class="field-group">
+                <label class="field-label" for="ig_user_id">Instagram User ID</label>
+                <input id="ig_user_id" placeholder="Instagram User ID" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ig_access_token">Instagram Access Token</label>
+                <input id="ig_access_token" type="password" placeholder="Instagram Access Token" />
+              </div>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:8px;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+                <input id="auto_enabled" type="checkbox" /> Otomatik Paylaşım Aktif
+              </label>
+              <button class="btn" onclick="saveSettings()">Ayarları Kaydet</button>
+              <button class="btn btn-secure" onclick="saveToken()">Token Kaydet (Şifreli)</button>
+              <button class="btn btn-del" onclick="deleteToken()">Token'ı Kaldır</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: BRAND KIT -->
+        <section id="brand-tab" class="tab-panel">
+          <div class="studio-grid">
+            <div class="card">
+              <h3 class="card-title">Brand Kit Editörü</h3>
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label class="field-label" for="brand_font">Yazı Tipi</label>
+                  <select id="brand_font" onchange="updateBrandPreview()">
+                    <option value="C:/Windows/Fonts/segoeui.ttf">Segoe UI</option>
+                    <option value="C:/Windows/Fonts/arial.ttf">Arial</option>
+                    <option value="C:/Windows/Fonts/calibrib.ttf">Calibri Bold</option>
+                    <option value="C:/Windows/Fonts/georgia.ttf">Georgia</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="brand_logo_position">Logo Pozisyonu</label>
+                  <select id="brand_logo_position" onchange="updateBrandPreview()">
+                    <option value="top-right">Sağ Üst</option>
+                    <option value="top-left">Sol Üst</option>
+                    <option value="bottom-right">Sağ Alt</option>
+                    <option value="bottom-left">Sol Alt</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid-3">
+                <div class="field-group">
+                  <label class="field-label" for="brand_logo_scale">Logo Ölçeği</label>
+                  <input id="brand_logo_scale" type="number" step="0.02" min="0.06" max="0.40" value="0.16" onchange="updateBrandPreview()" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="brand_title_color">Başlık Rengi</label>
+                  <input id="brand_title_color" type="color" value="#f8fafc" oninput="updateBrandPreview()" style="height:40px; padding:2px;" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="brand_bar_color">Bant Rengi</label>
+                  <input id="brand_bar_color" type="color" value="#0f172a" oninput="updateBrandPreview()" style="height:40px; padding:2px;" />
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="saveSettings()">Brand Kit Kaydet</button>
+            </div>
+
+            <div class="card" style="display:grid; place-items:center;">
+              <h3 class="card-title" style="width:100%;">Canlı Marka Önizlemesi</h3>
+              <div class="brand-preview-box">
+                <span>Örnek Kare (1024×1024)</span>
+                <div id="bp-logo" class="bp-logo">LOGO</div>
+                <div id="bp-bar" class="bp-bar">Eikairon — Doğru anda görünen kare.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:20px;">
+            <h3 class="card-title">AI API Anahtarları (Şifreli Keyring)</h3>
+            <div class="form-grid-2">
+              <div class="field-group">
+                <label class="field-label" for="openai_api_key">OpenAI API Key <span id="openai-key-badge" class="badge"></span></label>
+                <div style="display:flex; gap:8px;">
+                  <input id="openai_api_key" type="password" placeholder="sk-..." />
+                  <button class="btn btn-del" onclick="deleteSecretKey('openai_api_key')">Kaldır</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="anthropic_api_key">Claude (Anthropic) API Key <span id="anthropic-key-badge" class="badge"></span></label>
+                <div style="display:flex; gap:8px;">
+                  <input id="anthropic_api_key" type="password" placeholder="sk-ant-..." />
+                  <button class="btn btn-del" onclick="deleteSecretKey('anthropic_api_key')">Kaldır</button>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-secure" onclick="saveSecrets()">API Anahtarlarını Kaydet (Şifreli)</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="modal-backdrop" onclick="if(event.target===this) closeLightbox()">
+    <div class="modal-card">
+      <img id="lb-img" src="" alt="Tam boy önizleme" />
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span id="lb-status" class="badge"></span>
+          <button class="btn" onclick="closeLightbox()">Kapat</button>
+        </div>
+        <div class="field-label">Prompt (EN)</div>
+        <div id="lb-prompt" class="mono-box"></div>
+        <div class="field-label">Caption</div>
+        <div id="lb-caption" class="mono-box" style="max-height:160px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

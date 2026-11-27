@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Virtual environments & external ComfyUI engine
+.venv/
+ComfyUI_engine/
+
+# Local data & outputs
+social_studio.db
+outputs/
+.env
+
+# Large model weights (download via docs/instructions)
+ComfyUI_engine/models/checkpoints/*.safetensors
+ComfyUI_engine/models/controlnet/*.safetensors
+ComfyUI_engine/models/upscale_models/*.pth

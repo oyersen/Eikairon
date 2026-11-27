@@ -1,0 +1,344 @@
+let allPosts = [];
+let activeFilter = 'all';
+
+const TAB_TITLES = {
+  'studio': 'Stüdyo',
+  'gallery-tab': 'Galeri & Kuyruk',
+  'calendar-tab': 'Takvim & Instagram',
+  'brand-tab': 'Brand Kit'
+};
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  if (btn) btn.classList.add('active');
+  document.getElementById('topbar-title').innerText = TAB_TITLES[tabId] || 'Eikairon';
+}
+
+function showToast(msg) {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerText = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function selectRatio(ratio, btn) {
+  document.getElementById('aspect_ratio').value = ratio;
+  document.querySelectorAll('.ratio-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function checkStatus() {
+  try {
+    const res = await fetch('/api/status');
+    if (!res.ok) return;
+    const s = await res.json();
+    document.getElementById('dot-comfy').className = `dot ${s.comfyui ? 'online' : 'offline'}`;
+    document.getElementById('lbl-comfy').innerText = s.comfyui ? 'Hazır' : 'Kapalı';
+    document.getElementById('dot-ollama').className = `dot ${s.ollama ? 'online' : 'offline'}`;
+    document.getElementById('lbl-ollama').innerText = s.ollama ? 'Aktif' : 'Kapalı';
+  } catch { /* ignore */ }
+}
+
+function filterGallery(status, btn) {
+  activeFilter = status;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderGallery();
+}
+
+function renderGallery() {
+  const el = document.getElementById('gallery');
+  const filtered = activeFilter === 'all' ? allPosts : allPosts.filter(p => p.status === activeFilter);
+  if (!filtered.length) {
+    el.innerHTML = '<div style="color:var(--text-dim); font-size:13px;">Bu filtrede henüz kare yok.</div>';
+    return;
+  }
+  el.innerHTML = filtered.map(p => {
+    const name = p.image_path.split(/[\\/]/).pop();
+    const approveBtn = p.status === 'draft'
+      ? `<button class="btn btn-ok" onclick="approvePost(${p.id})">Kuyruğa Al</button>` : '';
+    return `<div class="post-card">
+      <img class="post-thumb" src="/outputs/${name}" onclick="openLightbox(${p.id})" alt="${p.topic || 'Kare'}" />
+      <div class="post-body">
+        <div><span class="badge ${p.status}">${p.status}</span></div>
+        <div style="font-size:12px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.prompt}</div>
+        <div style="display:flex; gap:6px; margin-top:auto;">
+          ${approveBtn}
+          <button class="btn btn-del" onclick="deletePost(${p.id})">Sil</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadPosts() {
+  const res = await fetch('/api/posts');
+  allPosts = await res.json();
+  renderGallery();
+}
+
+function openLightbox(id) {
+  const post = allPosts.find(p => p.id === id);
+  if (!post) return;
+  const name = post.image_path.split(/[\\/]/).pop();
+  document.getElementById('lb-img').src = `/outputs/${name}`;
+  document.getElementById('lb-status').className = `badge ${post.status}`;
+  document.getElementById('lb-status').innerText = post.status;
+  document.getElementById('lb-prompt').innerText = post.prompt;
+  document.getElementById('lb-caption').innerText = post.caption;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+
+async function approvePost(id) {
+  await fetch(`/api/posts/${id}/approve`, { method: 'POST' });
+  showToast('Kare kuyruğa alındı.');
+  loadPosts();
+}
+
+async function deletePost(id) {
+  await fetch(`/api/posts/${id}`, { method: 'DELETE' });
+  showToast('Kare silindi.');
+  loadPosts();
+}
+
+function copyText(elementId) {
+  const text = document.getElementById(elementId).innerText;
+  navigator.clipboard.writeText(text).then(() => showToast('Panoya kopyalandı.'));
+}
+
+function renderWeekStrip() {
+  const raw = document.getElementById('schedule_times').value || '';
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  const labels = { MON: 'Pzt', TUE: 'Sal', WED: 'Çar', THU: 'Per', FRI: 'Cum', SAT: 'Cmt', SUN: 'Paz' };
+  const map = {};
+  days.forEach(d => map[d] = []);
+
+  raw.split(';').forEach(block => {
+    const clean = block.trim();
+    if (!clean) return;
+    let targetDays = days;
+    let times = clean;
+    if (clean.includes('@')) {
+      const [dPart, tPart] = clean.split('@', 2);
+      targetDays = dPart.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+      times = tPart;
+    }
+    times.split(',').map(t => t.trim()).filter(t => t.includes(':')).forEach(t => {
+      targetDays.forEach(d => { if (map[d]) map[d].push(t); });
+    });
+  });
+
+  document.getElementById('week-strip').innerHTML = days.map(d => {
+    const active = map[d].length > 0;
+    return `<div class="day-cell ${active ? 'active' : ''}">
+      <div class="day-name">${labels[d]}</div>
+      <div class="day-times">${active ? map[d].join(', ') : '—'}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateBrandPreview() {
+  const pos = document.getElementById('brand_logo_position').value;
+  const titleColor = document.getElementById('brand_title_color').value;
+  const barColor = document.getElementById('brand_bar_color').value;
+  const logo = document.getElementById('bp-logo');
+  const bar = document.getElementById('bp-bar');
+
+  bar.style.color = titleColor;
+  bar.style.background = `${barColor}cc`;
+
+  logo.style.top = pos.startsWith('top') ? '12px' : 'auto';
+  logo.style.bottom = pos.startsWith('bottom') ? '60px' : 'auto';
+  logo.style.left = pos.endsWith('left') ? '12px' : 'auto';
+  logo.style.right = pos.endsWith('right') ? '12px' : 'auto';
+}
+
+async function loadSettings() {
+  const res = await fetch('/api/settings');
+  const s = await res.json();
+  document.getElementById('schedule_times').value = s.schedule_times || '';
+  document.getElementById('timezone').value = s.timezone || 'Europe/Istanbul';
+  document.getElementById('auto_topic').value = s.auto_topic || '';
+  document.getElementById('ig_user_id').value = s.ig_user_id || '';
+  document.getElementById('ig_access_token').value = '';
+  document.getElementById('ig_access_token').placeholder = s.ig_token_set === 'true'
+    ? 'Instagram Access Token (Kayıtlı - Şifreli)'
+    : 'Instagram Access Token';
+
+  const igBadge = document.getElementById('ig-token-badge');
+  igBadge.className = `badge ${s.ig_token_set === 'true' ? 'queued' : 'draft'}`;
+  igBadge.innerText = s.ig_token_set === 'true' ? 'Kayıtlı' : 'Tanımlı Değil';
+
+  const oaiBadge = document.getElementById('openai-key-badge');
+  oaiBadge.className = `badge ${s.openai_key_set === 'true' ? 'queued' : 'draft'}`;
+  oaiBadge.innerText = s.openai_key_set === 'true' ? 'Kayıtlı' : 'Yok';
+
+  const antBadge = document.getElementById('anthropic-key-badge');
+  antBadge.className = `badge ${s.anthropic_key_set === 'true' ? 'queued' : 'draft'}`;
+  antBadge.innerText = s.anthropic_key_set === 'true' ? 'Kayıtlı' : 'Yok';
+
+  document.getElementById('auto_enabled').checked = s.auto_enabled === 'true';
+  document.getElementById('brand_font').value = s.brand_font || 'C:/Windows/Fonts/segoeui.ttf';
+  document.getElementById('brand_logo_position').value = s.brand_logo_position || 'top-right';
+  document.getElementById('brand_logo_scale').value = s.brand_logo_scale || '0.16';
+  document.getElementById('brand_title_color').value = s.brand_title_color || '#f8fafc';
+  document.getElementById('brand_bar_color').value = s.brand_bar_color || '#0f172a';
+  renderWeekStrip();
+  updateBrandPreview();
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function generatePost() {
+  const subject = document.getElementById('subject').value;
+  const setting = document.getElementById('setting').value;
+  const details = document.getElementById('details').value;
+  const refInput = document.getElementById('reference_image');
+  const controlType = document.getElementById('control_type').value;
+  let referenceImage = null;
+  if (refInput.files && refInput.files.length > 0) {
+    referenceImage = await readFileAsBase64(refInput.files[0]);
+  }
+
+  const btn = document.getElementById('btn-generate');
+  const skel = document.getElementById('stage-skeleton');
+  btn.disabled = true;
+  skel.classList.add('active');
+  document.getElementById('genStatus').innerText = 'Prompt iyileştiriliyor ve RTX 5050 üzerinde üretiliyor...';
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: subject,
+        subject,
+        setting,
+        details,
+        profile_id: document.getElementById('profile_id').value,
+        aspect_ratio: document.getElementById('aspect_ratio').value,
+        quality: document.getElementById('quality').value,
+        shot_type: document.getElementById('shot_type').value,
+        lens: document.getElementById('lens').value,
+        lighting: document.getElementById('lighting').value,
+        film_style: document.getElementById('film_style').value,
+        overlay_title: document.getElementById('overlay_title').value,
+        negative_prompt: document.getElementById('negative_prompt').value,
+        control_type: controlType,
+        reference_image: referenceImage,
+        platform: document.getElementById('platform').value,
+        lang: document.getElementById('lang').value,
+        llm_provider: document.getElementById('llm_provider').value,
+        batch_count: parseInt(document.getElementById('batch_count').value || '1', 10),
+        upscale: document.getElementById('upscale').checked
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('genStatus').innerText = data.detail || 'Üretim hatası';
+      showToast(data.detail || 'Üretim başarısız');
+      return;
+    }
+    const name = data.image_path.split(/[\\/]/).pop();
+    document.getElementById('stage-empty').style.display = 'none';
+    const img = document.getElementById('stage-img');
+    img.src = `/outputs/${name}`;
+    img.style.display = 'block';
+    document.getElementById('stage-prompt').innerText = data.prompt;
+    document.getElementById('stage-caption').innerText = data.caption;
+    document.getElementById('stage-meta').style.display = 'block';
+    document.getElementById('stage-approve').onclick = () => approvePost(data.id);
+    document.getElementById('genStatus').innerText = `${data.count || 1} adet kare üretildi!`;
+    showToast(`${data.count || 1} adet kare hazır.`);
+    loadPosts();
+  } finally {
+    btn.disabled = false;
+    skel.classList.remove('active');
+  }
+}
+
+async function saveSettings() {
+  await fetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      schedule_times: document.getElementById('schedule_times').value,
+      timezone: document.getElementById('timezone').value,
+      auto_topic: document.getElementById('auto_topic').value,
+      ig_user_id: document.getElementById('ig_user_id').value,
+      auto_enabled: document.getElementById('auto_enabled').checked ? 'true' : 'false',
+      brand_font: document.getElementById('brand_font').value,
+      brand_logo_position: document.getElementById('brand_logo_position').value,
+      brand_logo_scale: document.getElementById('brand_logo_scale').value,
+      brand_title_color: document.getElementById('brand_title_color').value,
+      brand_bar_color: document.getElementById('brand_bar_color').value
+    })
+  });
+  showToast('Ayarlar kaydedildi.');
+}
+
+async function saveToken() {
+  const ig_user_id = document.getElementById('ig_user_id').value;
+  const ig_access_token = document.getElementById('ig_access_token').value;
+  if (!ig_user_id || !ig_access_token) {
+    showToast('Instagram User ID ve Access Token gerekli.');
+    return;
+  }
+  await fetch('/api/settings/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ig_user_id, ig_access_token })
+  });
+  document.getElementById('ig_access_token').value = '';
+  loadSettings();
+  showToast('Token şifreli olarak kaydedildi.');
+}
+
+async function deleteToken() {
+  await fetch('/api/settings/token', { method: 'DELETE' });
+  loadSettings();
+  showToast('Instagram token kaldırıldı.');
+}
+
+async function saveSecrets() {
+  const openai_api_key = document.getElementById('openai_api_key').value;
+  const anthropic_api_key = document.getElementById('anthropic_api_key').value;
+  if (!openai_api_key && !anthropic_api_key) {
+    showToast('Kaydedilecek en az bir API anahtarı girin.');
+    return;
+  }
+  await fetch('/api/settings/secrets', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ openai_api_key, anthropic_api_key })
+  });
+  document.getElementById('openai_api_key').value = '';
+  document.getElementById('anthropic_api_key').value = '';
+  loadSettings();
+  showToast('API anahtarları şifreli olarak kaydedildi.');
+}
+
+async function deleteSecretKey(name) {
+  await fetch(`/api/settings/secrets/${name}`, { method: 'DELETE' });
+  loadSettings();
+  showToast('API anahtarı kaldırıldı.');
+}
+
+checkStatus();
+loadSettings();
+loadPosts();
