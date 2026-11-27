@@ -370,3 +370,23 @@ async def test_publish_post_multi_platform(isolated_db: Path, tmp_path: Path):
             assert data["status"] == "published"
             assert data["platform"] == "facebook"
             assert data["media_id"] == "fb_post_123"
+
+
+@pytest.mark.asyncio
+async def test_get_flows_returns_all_platforms(isolated_db: Path):
+    db.create_post(
+        topic="fb topic",
+        prompt="fb prompt",
+        caption="fb cap",
+        image_path="outputs/fb.png",
+        status="queued",
+        platform="facebook",
+        db_path=isolated_db,
+    )
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        res = await client.get("/api/flows")
+        assert res.status_code == 200
+        flows = {f["platform"]: f for f in res.json()}
+        assert set(flows.keys()) == {"instagram", "facebook", "linkedin", "youtube"}
+        assert flows["facebook"]["queued_count"] == 1

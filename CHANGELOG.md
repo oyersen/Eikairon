@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ### Feat
 - **publishers**: Add pluggable `SocialPublisher` architecture (`InstagramPublisher`, `FacebookPublisher`, `LinkedInPublisher`, `YouTubePublisher`) with keyring-backed token management and `POST /api/posts/{id}/publish`.
+- **flows**: Add per-platform queues (`posts.platform`), independent per-platform scheduler rules (`fb_*`, `linkedin_*`), gallery platform selector, and dedicated **Akışlar & Kuyruk** (`GET /api/flows`) page.
 - **watermark**: Multi-logo storage (`assets/logos/`), default transparent sample logo (`eikairon_sample.png`), quick sidebar selector, opacity & text watermark support (`image_ops`, `app`, `dashboard`).
 - **continuity**: One-click **"Referans Al"** on generated frames and `build_img2img_workflow` (`VAEEncode` + `denoise`) for character/style preservation across generations.
 

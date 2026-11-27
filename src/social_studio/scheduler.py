@@ -1,4 +1,4 @@
-"""Daily scheduler for automatic image generation and Instagram publishing."""
+"""Multi-platform scheduler for automatic image generation and social publishing."""
 
 import logging
 from pathlib import Path
@@ -10,26 +10,43 @@ from apscheduler.triggers.cron import CronTrigger
 from comfyui_mcp.client import ComfyUIClient
 from comfyui_mcp.workflows import build_txt2img_workflow
 from social_studio import db
-from social_studio.instagram import InstagramClient, InstagramError, get_ig_token
 from social_studio.profiles import get_profile
 from social_studio.prompt_gen import build_prompt_and_caption
+from social_studio.publishers import PublishError, get_publisher
 
 logger = logging.getLogger(__name__)
+
+PLATFORM_SETTING_PREFIX = {
+    "instagram": "",
+    "facebook": "fb_",
+    "linkedin": "linkedin_",
+}
+
+
+def _platform_setting(settings: dict[str, str], platform: str, key: str, default: str = "") -> str:
+    prefix = PLATFORM_SETTING_PREFIX.get(platform, f"{platform}_")
+    return settings.get(f"{prefix}{key}", settings.get(key, default))
 
 
 async def run_scheduled_slot(
     db_path: Path = db.DEFAULT_DB_PATH,
     comfy_client: ComfyUIClient | None = None,
+    platform: str = "instagram",
 ) -> None:
-    """Execute one scheduled slot: publish next queued post or generate one."""
+    """Execute one scheduled slot for the target platform."""
     settings = db.get_settings(db_path)
-    if settings.get("auto_enabled", "false").lower() != "true":
+    enabled = _platform_setting(settings, platform, "auto_enabled", "false")
+    if enabled.lower() != "true":
         return
 
-    post = db.get_next_queued_post(db_path)
+    post = db.get_next_queued_post(db_path, platform=platform)
     if post is None:
-        topic = settings.get("auto_topic", "minimalist workspace aesthetic")
-        prompt, caption = build_prompt_and_caption(topic)
+        topic = (
+            _platform_setting(settings, platform, "auto_topic")
+            or settings.get("auto_topic")
+            or "minimalist workspace aesthetic"
+        )
+        prompt, caption = build_prompt_and_caption(topic, platform=platform)
         prof = get_profile("studio_sdxl")
         client = comfy_client or ComfyUIClient()
         wf = build_txt2img_workflow(
@@ -49,32 +66,23 @@ async def run_scheduled_slot(
             caption=caption,
             image_path=str(paths[0]),
             status="queued",
+            platform=platform,
             db_path=db_path,
         )
         post = {"id": post_id, "caption": caption, "image_path": str(paths[0])}
 
-    ig_user_id = settings.get("ig_user_id", "")
-    ig_token = get_ig_token(ig_user_id)
+    img_path = Path(post["image_path"])
     public_base = settings.get("public_base_url", "").rstrip("/")
+    image_url = f"{public_base}/outputs/{img_path.name}" if public_base else ""
 
-    if not ig_user_id or not ig_token or not public_base:
-        db.update_post_status(
-            post["id"],
-            status="ready",
-            error_message="Instagram credentials or public_base_url not configured.",
-            db_path=db_path,
-        )
-        return
-
-    filename = Path(post["image_path"]).name
-    image_url = f"{public_base}/outputs/{filename}"
-    ig = InstagramClient(ig_user_id, ig_token)
     try:
-        media_id = await ig.publish_image_url(image_url, post["caption"])
+        publisher = get_publisher(platform, settings)
+        media_id = await publisher.publish(img_path, post["caption"], image_url=image_url)
         db.update_post_status(post["id"], status="published", ig_media_id=media_id, db_path=db_path)
-    except InstagramError as exc:
-        logger.error("Instagram publish failed: %s", exc)
-        db.update_post_status(post["id"], status="failed", error_message=str(exc), db_path=db_path)
+    except PublishError as exc:
+        logger.error("%s publish failed: %s", platform, exc)
+        status = "ready" if "credentials" in str(exc) or "tanımlı değil" in str(exc) else "failed"
+        db.update_post_status(post["id"], status=status, error_message=str(exc), db_path=db_path)
 
 
 def _resolve_timezone(tz_name: str) -> ZoneInfo:
@@ -84,16 +92,13 @@ def _resolve_timezone(tz_name: str) -> ZoneInfo:
         return ZoneInfo("UTC")
 
 
-def configure_scheduler(
+def _schedule_platform_jobs(
     scheduler: AsyncIOScheduler,
     schedule_times: str,
-    db_path: Path = db.DEFAULT_DB_PATH,
-    timezone: str = "Europe/Istanbul",
+    platform: str,
+    tz: ZoneInfo,
+    db_path: Path,
 ) -> None:
-    """Register cron jobs supporting '09:00,13:00' or 'MON,WED,FRI@09:00,18:00' formats."""
-    scheduler.remove_all_jobs()
-    tz = _resolve_timezone(timezone)
-
     for block_idx, block in enumerate(schedule_times.split(";")):
         cleaned_block = block.strip()
         if not cleaned_block:
@@ -118,7 +123,30 @@ def configure_scheduler(
                     minute=int(minute_str),
                     timezone=tz,
                 ),
-                kwargs={"db_path": db_path},
-                id=f"slot_{block_idx}_{day_of_week}_{hour_str}_{minute_str}",
+                kwargs={"db_path": db_path, "platform": platform},
+                id=f"slot_{platform}_{block_idx}_{day_of_week}_{hour_str}_{minute_str}",
                 replace_existing=True,
+            )
+
+
+def configure_scheduler(
+    scheduler: AsyncIOScheduler,
+    schedule_times: str,
+    db_path: Path = db.DEFAULT_DB_PATH,
+    timezone: str = "Europe/Istanbul",
+    settings: dict[str, str] | None = None,
+) -> None:
+    """Register per-platform cron jobs supporting '09:00,13:00' or 'MON,WED@09:00'."""
+    scheduler.remove_all_jobs()
+    tz = _resolve_timezone(timezone)
+    _schedule_platform_jobs(scheduler, schedule_times, "instagram", tz, db_path)
+
+    if settings:
+        if settings.get("fb_schedule_times"):
+            _schedule_platform_jobs(
+                scheduler, settings["fb_schedule_times"], "facebook", tz, db_path
+            )
+        if settings.get("linkedin_schedule_times"):
+            _schedule_platform_jobs(
+                scheduler, settings["linkedin_schedule_times"], "linkedin", tz, db_path
             )

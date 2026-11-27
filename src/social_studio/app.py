@@ -70,6 +70,7 @@ async def lifespan(app: FastAPI):
         _scheduler,
         settings.get("schedule_times", "09:00,13:00,18:00,21:00"),
         timezone=settings.get("timezone", "Europe/Istanbul"),
+        settings=settings,
     )
     _scheduler.start()
     try:
@@ -132,6 +133,12 @@ class SettingsUpdate(BaseModel):
     timezone: str | None = None
     auto_topic: str | None = None
     auto_enabled: str | None = None
+    fb_auto_enabled: str | None = None
+    fb_schedule_times: str | None = None
+    fb_auto_topic: str | None = None
+    linkedin_auto_enabled: str | None = None
+    linkedin_schedule_times: str | None = None
+    linkedin_auto_topic: str | None = None
     brand_font: str | None = None
     brand_title_color: str | None = None
     brand_bar_color: str | None = None
@@ -296,6 +303,7 @@ async def api_generate(req: GenerateRequest) -> dict[str, Any]:
             caption=caption,
             image_path=str(paths[0]),
             status="draft",
+            platform=req.platform,
         )
         created_items.append({"id": post_id, "image_path": str(paths[0])})
 
@@ -370,8 +378,45 @@ async def api_update_settings(req: SettingsUpdate) -> dict[str, str]:
             _scheduler,
             cfg.get("schedule_times", "09:00,13:00,18:00,21:00"),
             timezone=cfg.get("timezone", "Europe/Istanbul"),
+            settings=cfg,
         )
     return await api_get_settings()
+
+
+@api_router.get("/flows")
+async def api_flows() -> list[dict[str, Any]]:
+    cfg = db.get_settings()
+    posts = db.list_posts()
+    specs = [
+        ("instagram", "Instagram", "", has_ig_token(cfg.get("ig_user_id", ""))),
+        ("facebook", "Facebook", "fb_", has_secret("fb_access_token")),
+        ("linkedin", "LinkedIn", "linkedin_", has_secret("linkedin_access_token")),
+        ("youtube", "YouTube", "youtube_", has_secret("youtube_access_token")),
+    ]
+    flows: list[dict[str, Any]] = []
+    for pid, label, prefix, connected in specs:
+        p_posts = [p for p in posts if (p.get("platform") or "instagram") == pid]
+        queued = [p for p in p_posts if p["status"] == "queued"]
+        published = [p for p in p_posts if p["status"] == "published"]
+        drafts = [p for p in p_posts if p["status"] == "draft"]
+        flows.append(
+            {
+                "platform": pid,
+                "label": label,
+                "connected": connected,
+                "auto_enabled": cfg.get(f"{prefix}auto_enabled", "false") == "true",
+                "schedule_times": cfg.get(f"{prefix}schedule_times", ""),
+                "auto_topic": cfg.get(f"{prefix}auto_topic", ""),
+                "queued_count": len(queued),
+                "published_count": len(published),
+                "draft_count": len(drafts),
+                "queued_items": [
+                    {"id": p["id"], "image_path": p["image_path"], "topic": p["topic"]}
+                    for p in queued[:4]
+                ],
+            }
+        )
+    return flows
 
 
 @api_router.get("/status")

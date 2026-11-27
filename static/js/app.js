@@ -6,7 +6,8 @@ let activeLogoName = 'eikairon_sample.png';
 const TAB_TITLES = {
   'studio': 'Stüdyo',
   'gallery-tab': 'Galeri & Kuyruk',
-  'calendar-tab': 'Takvim & Instagram',
+  'calendar-tab': 'Takvim & Bağlantılar',
+  'flows-tab': 'Akışlar & Kuyruk',
   'brand-tab': 'Brand Kit'
 };
 
@@ -61,16 +62,25 @@ function renderGallery() {
   }
   el.innerHTML = filtered.map(p => {
     const name = p.image_path.split(/[\\/]/).pop();
+    const plat = p.platform || 'instagram';
     const approveBtn = p.status === 'draft'
       ? `<button class="btn btn-ok" onclick="approvePost(${p.id})">Kuyruğa Al</button>` : '';
     return `<div class="post-card">
       <img class="post-thumb" src="/outputs/${name}" onclick="openLightbox(${p.id})" alt="${p.topic || 'Kare'}" />
       <div class="post-body">
-        <div><span class="badge ${p.status}">${p.status}</span></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="badge ${p.status}">${p.status}</span>
+          <span class="badge" style="background:rgba(99,102,241,0.12); color:var(--ai-indigo);">${plat}</span>
+        </div>
         <div style="font-size:12px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.prompt}</div>
-        <div style="display:flex; gap:6px; margin-top:auto; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px; margin-top:auto; flex-wrap:wrap; align-items:center;">
           ${approveBtn}
-          <button class="btn btn-secure" style="padding:6px 10px; font-size:12px;" onclick="publishPost(${p.id}, 'facebook')">FB Yayınla</button>
+          <select id="pub-sel-${p.id}" style="width:auto; padding:5px 8px; font-size:12px;">
+            <option value="instagram" ${plat === 'instagram' ? 'selected' : ''}>Instagram</option>
+            <option value="facebook" ${plat === 'facebook' ? 'selected' : ''}>Facebook</option>
+            <option value="linkedin" ${plat === 'linkedin' ? 'selected' : ''}>LinkedIn</option>
+          </select>
+          <button class="btn btn-secure" style="padding:6px 10px; font-size:12px;" onclick="publishPost(${p.id}, document.getElementById('pub-sel-${p.id}').value)">Yayınla</button>
           <button class="btn" style="padding:6px 10px; font-size:12px;" onclick="useAsReference('${name}')">Referans Al</button>
           <button class="btn btn-del" onclick="deletePost(${p.id})">Sil</button>
         </div>
@@ -83,6 +93,66 @@ async function loadPosts() {
   const res = await fetch('/api/posts');
   allPosts = await res.json();
   renderGallery();
+  loadFlows();
+}
+
+async function loadFlows() {
+  const res = await fetch('/api/flows');
+  if (!res.ok) return;
+  const flows = await res.json();
+  const grid = document.getElementById('flows-grid');
+  if (!grid) return;
+
+  grid.innerHTML = flows.map(f => {
+    const prefix = f.platform === 'instagram' ? '' : (f.platform === 'facebook' ? 'fb_' : `${f.platform}_`);
+    const thumbs = (f.queued_items || []).map(item => {
+      const fname = item.image_path.split(/[\\/]/).pop();
+      return `<img src="/outputs/${fname}" title="${item.topic || ''}" style="width:48px; height:48px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" />`;
+    }).join('');
+    const canEdit = f.platform !== 'youtube';
+
+    return `<div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 class="card-title" style="margin:0;">${f.label}</h3>
+        <span class="badge ${f.connected ? 'queued' : 'draft'}">${f.connected ? 'Bağlı' : 'Token Yok'}</span>
+      </div>
+      <div style="display:flex; gap:12px; font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        <span>Taslak: <b>${f.draft_count}</b></span>
+        <span>Kuyruk: <b>${f.queued_count}</b></span>
+        <span>Yayında: <b>${f.published_count}</b></span>
+      </div>
+      ${thumbs ? `<div style="display:flex; gap:6px; margin-bottom:12px;">${thumbs}</div>` : '<div style="font-size:12px; color:var(--text-dim); margin-bottom:12px;">Kuyrukta bekleyen kare yok.</div>'}
+      ${canEdit ? `
+      <div class="field-group">
+        <label class="field-label">Saatler / Günler</label>
+        <input id="flow-times-${f.platform}" value="${f.schedule_times || ''}" placeholder="09:00,18:00 veya MON,WED@09:00" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Otomatik Konu</label>
+        <input id="flow-topic-${f.platform}" value="${f.auto_topic || ''}" placeholder="Platforma özel konu" />
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px;">
+          <input id="flow-en-${f.platform}" type="checkbox" ${f.auto_enabled ? 'checked' : ''} /> Otomatik Aktif
+        </label>
+        <button class="btn btn-secure" onclick="saveFlow('${f.platform}', '${prefix}')">Akışı Kaydet</button>
+      </div>` : '<div style="font-size:12px; color:var(--text-dim);">YouTube Shorts/Video akışı yakında aktif olacak.</div>'}
+    </div>`;
+  }).join('');
+}
+
+async function saveFlow(platform, prefix) {
+  const payload = {};
+  payload[`${prefix}schedule_times`] = document.getElementById(`flow-times-${platform}`).value;
+  payload[`${prefix}auto_topic`] = document.getElementById(`flow-topic-${platform}`).value;
+  payload[`${prefix}auto_enabled`] = document.getElementById(`flow-en-${platform}`).checked ? 'true' : 'false';
+  await fetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  showToast(`${platform} akışı kaydedildi.`);
+  loadFlows();
 }
 
 function openLightbox(id) {
