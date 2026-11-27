@@ -70,9 +70,9 @@ async def test_run_scheduled_slot_publishes_queued_post(tmp_path: Path):
     )
 
     with (
-        patch("social_studio.scheduler.get_ig_token", return_value="tok_abc"),
+        patch("social_studio.publishers.get_ig_token", return_value="tok_abc"),
         patch(
-            "social_studio.scheduler.InstagramClient.publish_image_url",
+            "social_studio.instagram.InstagramClient.publish_image_url",
             new_callable=AsyncMock,
         ) as mock_pub,
     ):
