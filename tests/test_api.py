@@ -418,3 +418,36 @@ async def test_api_generate_video_endpoint(isolated_db: Path, tmp_path: Path):
             assert data["video_path"].endswith("clip.webp")
             wf = mock_gen.call_args[0][0]
             assert wf["save_video"]["class_type"] == "SaveAnimatedWEBP"
+
+
+@pytest.mark.asyncio
+async def test_director_produce_autonomous_video(isolated_db: Path, tmp_path: Path):
+    fake_mp4 = tmp_path / "final.mp4"
+    fake_mp4.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+
+    with (
+        patch(
+            "social_studio.app.ensure_comfyui_running", new_callable=AsyncMock, return_value=True
+        ),
+        patch(
+            "social_studio.app.produce_autonomous_video",
+            new_callable=AsyncMock,
+            return_value={
+                "id": 99,
+                "topic": "Kablosuz Kulaklık",
+                "prompt": "studio headphones",
+                "caption": "Kablosuz Kulaklık",
+                "video_path": str(fake_mp4),
+                "status": "queued",
+            },
+        ) as mock_dir,
+    ):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            res = await client.post(
+                "/api/v1/director/produce",
+                json={"topic": "Kablosuz Kulaklık", "lang": "tr", "platform": "instagram"},
+            )
+            assert res.status_code == 200
+            assert res.json()["status"] == "queued"
+            mock_dir.assert_awaited_once()

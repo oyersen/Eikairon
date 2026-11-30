@@ -121,11 +121,11 @@
 
 - [x] **v1.1 — LTX-Video Motoru Entegrasyonu (Text-to-Video & Image-to-Video)**
   > **Brief:** `ltx-video-2b-v0.9.5.safetensors` ve `t5xxl_fp8_e4m3fn.safetensors` modellerini `ComfyUI_engine/models/` altına indir. `workflows.py` içine `build_ltx_video_workflow` (Text2Video ve `LTXVImgToVideo` destekli), `server.py` içine `generate_video` MCP aracı, `app.py` içine `POST /api/v1/video/generate` ve Stüdyo arayüzüne Video Üret seçeneği ekle.
-- [ ] **v1.2 — Ses, Altyazı ve Kurgu (Kokoro TTS + FFmpeg/MoviePy)**
-  > **Brief:** Lokal TTS (`kokoro` veya `piper`) ile ses üretimi ve `FFmpeg` ile ham video + ses + altyazı + Brand Kit logosunu tek `.mp4` dosyasında birleştiren `video_ops.py` şablon motoru.
-- [ ] **v1.3 — Otonom Yönetmen Ajanı (Ollama Director Agent)**
-  > **Brief:** Belirlenen konudan sahne sahne senaryo ve prompt üreten, ComfyUI/LTX-Video'yu tetikleyip `v1.2` kurgu motoruyla birleştiren otonom ajan.
-- [ ] **v1.4 — Video Sosyal Medya Otomasyonu (Reels / Shorts / TikTok)**
+- [x] **v1.2 — Ses, Altyazı ve Kurgu (Kokoro/Edge TTS + FFmpeg)**
+  > **Brief:** Lokal TTS (`edge-tts` / `kokoro`) ile ses üretimi ve `imageio-ffmpeg` ile ham video + ses + Brand Kit logosunu tek `.mp4` dosyasında birleştiren `video_ops.py` şablon motoru.
+- [x] **v1.3 — Otonom Yönetmen Ajanı (Ollama Director Agent)**
+  > **Brief:** `director.py` içinde belirlenen konudan senaryo, seslendirme, LTX-Video ve FFmpeg MP4 birleştirmeyi uçtan uca yürüten otonom ajan + `POST /api/v1/director/produce`.
+- [x] **v1.4 — Video Sosyal Medya Otomasyonu (Reels / Shorts / TikTok)**
   > **Brief:** Üretilen `.mp4` videoları `publishers.py` (YouTube Shorts, Instagram Reels, Facebook) ve zamanlayıcı üzerinden otomatik yayınlama.
 
 ---

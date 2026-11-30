@@ -35,6 +35,7 @@ from social_studio.config import (
     STATIC_DIR,
     TEMPLATES_DIR,
 )
+from social_studio.director import produce_autonomous_video
 from social_studio.image_ops import apply_brand_overlay, ensure_sample_logo
 from social_studio.instagram import delete_ig_token, has_ig_token, set_ig_token
 from social_studio.llm_providers import enhance_prompt_with_llm
@@ -182,6 +183,13 @@ class VideoGenerateRequest(BaseModel):
     platform: str = "instagram"
     lang: str = "tr"
     seed: int | None = None
+
+
+class DirectorRequest(BaseModel):
+    topic: str
+    lang: str = "tr"
+    platform: str = "instagram"
+    llm_provider: str = LLM_PROVIDER
 
 
 ALLOWED_SECRET_KEYS = {
@@ -380,6 +388,22 @@ async def api_generate_video(req: VideoGenerateRequest) -> dict[str, Any]:
         platform=req.platform,
     )
     return {"id": post_id, "prompt": prompt, "caption": caption, "video_path": str(paths[0])}
+
+
+@api_router.post("/v1/director/produce")
+async def api_director_produce(req: DirectorRequest) -> dict[str, Any]:
+    if not await ensure_comfyui_running():
+        raise HTTPException(status_code=503, detail="ComfyUI motoru başlatılamadı.")
+    try:
+        return await produce_autonomous_video(
+            topic=req.topic,
+            comfy_client=_comfy,
+            lang=req.lang,
+            platform=req.platform,
+            llm_provider=req.llm_provider,
+        )
+    except ComfyUIError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @api_router.post("/posts/{post_id}/approve")
