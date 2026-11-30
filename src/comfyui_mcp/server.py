@@ -6,7 +6,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from comfyui_mcp.client import ComfyUIClient, ComfyUIError
-from comfyui_mcp.workflows import build_txt2img_workflow
+from comfyui_mcp.workflows import build_ltx_video_workflow, build_txt2img_workflow
 
 mcp = MCPServer("comfyui-mcp")
 _client = ComfyUIClient()
@@ -50,9 +50,40 @@ async def generate_image(
     )
     try:
         paths = await _client.generate_image(workflow)
-        return json.dumps({"status": "success", "files": [str(p) for p in paths]}, indent=2)
     except ComfyUIError as exc:
         return f"ComfyUI error: {exc}"
+    return json.dumps({"status": "success", "files": [str(p) for p in paths]}, indent=2)
+
+
+@mcp.tool()
+async def generate_video(
+    prompt: str,
+    negative_prompt: str = "low quality, worst quality, deformed, jittery",
+    width: int = 768,
+    height: int = 512,
+    length: int = 49,
+    fps: int = 24,
+    steps: int = 25,
+    seed: int | None = None,
+) -> str:
+    """Generate a local video clip via LTX-Video on ComfyUI."""
+    if width % 32 != 0 or height % 32 != 0:
+        return "Error: width and height must be divisible by 32 for LTX-Video."
+    workflow = build_ltx_video_workflow(
+        prompt=prompt,
+        negative_prompt=negative_prompt,
+        width=width,
+        height=height,
+        length=length,
+        fps=fps,
+        steps=steps,
+        seed=seed,
+    )
+    try:
+        paths = await _client.generate_image(workflow)
+    except ComfyUIError as exc:
+        return f"ComfyUI error: {exc}"
+    return json.dumps({"status": "success", "files": [str(p) for p in paths]}, indent=2)
 
 
 @mcp.tool()

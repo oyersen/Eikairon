@@ -20,6 +20,7 @@ from comfyui_mcp.client import ComfyUIClient, ComfyUIError
 from comfyui_mcp.workflows import (
     build_controlnet_workflow,
     build_img2img_workflow,
+    build_ltx_video_workflow,
     build_txt2img_workflow,
 )
 from social_studio import config, db
@@ -164,6 +165,23 @@ class SecretsUpdate(BaseModel):
 
 class PublishRequest(BaseModel):
     platform: str = "instagram"
+
+
+class VideoGenerateRequest(BaseModel):
+    topic: str = ""
+    subject: str = ""
+    setting: str = ""
+    details: str = ""
+    reference_filename: str | None = None
+    width: int = 768
+    height: int = 512
+    length: int = 49
+    fps: int = 24
+    steps: int = 25
+    llm_provider: str = LLM_PROVIDER
+    platform: str = "instagram"
+    lang: str = "tr"
+    seed: int | None = None
 
 
 ALLOWED_SECRET_KEYS = {
@@ -315,6 +333,53 @@ async def api_generate(req: GenerateRequest) -> dict[str, Any]:
         "count": len(created_items),
         "items": created_items,
     }
+
+
+@api_router.post("/v1/video/generate")
+async def api_generate_video(req: VideoGenerateRequest) -> dict[str, Any]:
+    prompt, caption = build_prompt_and_caption(
+        topic=req.topic,
+        subject=req.subject,
+        setting=req.setting,
+        details=req.details,
+        platform=req.platform,
+        lang=req.lang,
+    )
+    prompt = await enhance_prompt_with_llm(prompt, provider_id=req.llm_provider)
+    if not await ensure_comfyui_running():
+        raise HTTPException(status_code=503, detail="ComfyUI motoru başlatılamadı.")
+
+    ref_name: str | None = None
+    if req.reference_filename:
+        ref_path = OUTPUTS_DIR / Path(req.reference_filename).name
+        if not ref_path.is_file():
+            raise HTTPException(status_code=404, detail="Seçili referans görsel bulunamadı.")
+        ref_name = await _comfy.upload_image_bytes(ref_path.read_bytes())
+
+    workflow = build_ltx_video_workflow(
+        prompt=prompt,
+        reference_image_name=ref_name,
+        width=req.width,
+        height=req.height,
+        length=req.length,
+        fps=req.fps,
+        steps=req.steps,
+        seed=req.seed,
+    )
+    try:
+        paths = await _comfy.generate_image(workflow)
+    except ComfyUIError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    post_id = db.create_post(
+        topic=req.topic or req.subject,
+        prompt=prompt,
+        caption=caption,
+        image_path=str(paths[0]),
+        status="draft",
+        platform=req.platform,
+    )
+    return {"id": post_id, "prompt": prompt, "caption": caption, "video_path": str(paths[0])}
 
 
 @api_router.post("/posts/{post_id}/approve")

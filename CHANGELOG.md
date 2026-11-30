@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 
 ### Feat
+- **video (v1.1)**: Add LTX-Video 2B (`ltx-video-2b-v0.9.5`) + `t5xxl_fp8` workflow (`build_ltx_video_workflow` Text2Video & `LTXVImgToVideo`), `generate_video` MCP tool, `POST /api/v1/video/generate`, and Stüdyo **Video Üret (LTX)** button.
 - **packaging**: Add `launcher.py`, `eikairon.spec` (`PyInstaller`), and `installer/eikairon.iss` (`Inno Setup`) for single-click Windows `.exe` builds (`make build`).
 - **publishers**: Add pluggable `SocialPublisher` architecture (`InstagramPublisher`, `FacebookPublisher`, `LinkedInPublisher`, `YouTubePublisher`) with keyring-backed token management and `POST /api/posts/{id}/publish`.
 - **flows**: Add per-platform queues (`posts.platform`), independent per-platform scheduler rules (`fb_*`, `linkedin_*`), gallery platform selector, and dedicated **Akışlar & Kuyruk** (`GET /api/flows`) page.

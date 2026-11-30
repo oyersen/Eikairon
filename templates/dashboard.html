@@ -202,7 +202,10 @@
                 </div>
               </details>
 
-              <button id="btn-generate" class="btn btn-primary" onclick="generatePost()">Kareyi Üret</button>
+              <div style="display:flex; gap:10px;">
+                <button id="btn-generate" class="btn btn-primary" style="flex:2;" onclick="generatePost()">Kareyi Üret</button>
+                <button id="btn-generate-video" class="btn btn-secure" style="flex:1;" onclick="generateVideo()">Video Üret (LTX)</button>
+              </div>
               <p id="genStatus" style="font-size:12.5px; color:var(--accent); margin:10px 0 0 0;"></p>
             </div>
 

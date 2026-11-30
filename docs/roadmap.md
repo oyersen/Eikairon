@@ -117,6 +117,19 @@
 
 ---
 
+## Eikairon Video & Otonom Üretim Yol Haritası (v1.1 – v1.4)
+
+- [x] **v1.1 — LTX-Video Motoru Entegrasyonu (Text-to-Video & Image-to-Video)**
+  > **Brief:** `ltx-video-2b-v0.9.5.safetensors` ve `t5xxl_fp8_e4m3fn.safetensors` modellerini `ComfyUI_engine/models/` altına indir. `workflows.py` içine `build_ltx_video_workflow` (Text2Video ve `LTXVImgToVideo` destekli), `server.py` içine `generate_video` MCP aracı, `app.py` içine `POST /api/v1/video/generate` ve Stüdyo arayüzüne Video Üret seçeneği ekle.
+- [ ] **v1.2 — Ses, Altyazı ve Kurgu (Kokoro TTS + FFmpeg/MoviePy)**
+  > **Brief:** Lokal TTS (`kokoro` veya `piper`) ile ses üretimi ve `FFmpeg` ile ham video + ses + altyazı + Brand Kit logosunu tek `.mp4` dosyasında birleştiren `video_ops.py` şablon motoru.
+- [ ] **v1.3 — Otonom Yönetmen Ajanı (Ollama Director Agent)**
+  > **Brief:** Belirlenen konudan sahne sahne senaryo ve prompt üreten, ComfyUI/LTX-Video'yu tetikleyip `v1.2` kurgu motoruyla birleştiren otonom ajan.
+- [ ] **v1.4 — Video Sosyal Medya Otomasyonu (Reels / Shorts / TikTok)**
+  > **Brief:** Üretilen `.mp4` videoları `publishers.py` (YouTube Shorts, Instagram Reels, Facebook) ve zamanlayıcı üzerinden otomatik yayınlama.
+
+---
+
 ## İlerideki / Belki Yapılacaklar
 
 - [ ] **Frontend `.tsx` (React + Vite + TypeScript) Geçişi**

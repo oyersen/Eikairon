@@ -390,3 +390,31 @@ async def test_get_flows_returns_all_platforms(isolated_db: Path):
         flows = {f["platform"]: f for f in res.json()}
         assert set(flows.keys()) == {"instagram", "facebook", "linkedin", "youtube"}
         assert flows["facebook"]["queued_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_api_generate_video_endpoint(isolated_db: Path, tmp_path: Path):
+    fake_vid = tmp_path / "clip.webp"
+    fake_vid.write_bytes(b"RIFF....WEBP")
+
+    with (
+        patch(
+            "social_studio.app.ensure_comfyui_running", new_callable=AsyncMock, return_value=True
+        ),
+        patch(
+            "social_studio.app._comfy.generate_image",
+            new_callable=AsyncMock,
+            return_value=[fake_vid],
+        ) as mock_gen,
+    ):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            res = await client.post(
+                "/api/v1/video/generate",
+                json={"subject": "flying drone", "length": 49, "fps": 24},
+            )
+            assert res.status_code == 200
+            data = res.json()
+            assert data["video_path"].endswith("clip.webp")
+            wf = mock_gen.call_args[0][0]
+            assert wf["save_video"]["class_type"] == "SaveAnimatedWEBP"

@@ -221,3 +221,110 @@ def build_img2img_workflow(
     workflow[NODE_KSAMPLER]["inputs"]["latent_image"] = [NODE_VAE_ENCODE, 0]
     workflow[NODE_KSAMPLER]["inputs"]["denoise"] = max(0.15, min(0.95, float(denoise)))
     return workflow
+
+
+def build_ltx_video_workflow(
+    prompt: str,
+    negative_prompt: str = "low quality, worst quality, deformed, jittery",
+    reference_image_name: str | None = None,
+    width: int = 768,
+    height: int = 512,
+    length: int = 49,
+    fps: int = 24,
+    steps: int = 25,
+    cfg: float = 3.0,
+    seed: int | None = None,
+    filename_prefix: str = "eikairon_video",
+) -> dict[str, WorkflowNode]:
+    """Build a ComfyUI LTX-Video workflow (Text-to-Video or Image-to-Video)."""
+    actual_seed = seed if seed is not None else random.randint(0, 2**32 - 1)
+
+    workflow: dict[str, WorkflowNode] = {
+        NODE_CHECKPOINT: {
+            "class_type": "CheckpointLoaderSimple",
+            "inputs": {"ckpt_name": "ltx-video-2b-v0.9.5.safetensors"},
+        },
+        "clip_loader": {
+            "class_type": "CLIPLoader",
+            "inputs": {"clip_name": "t5xxl_fp8_e4m3fn.safetensors", "type": "ltxv"},
+        },
+        NODE_CLIP_POSITIVE: {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": prompt, "clip": ["clip_loader", 0]},
+        },
+        NODE_CLIP_NEGATIVE: {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": negative_prompt, "clip": ["clip_loader", 0]},
+        },
+        "ltxv_cond": {
+            "class_type": "LTXVConditioning",
+            "inputs": {
+                "positive": [NODE_CLIP_POSITIVE, 0],
+                "negative": [NODE_CLIP_NEGATIVE, 0],
+                "frame_rate": fps,
+            },
+        },
+        NODE_VAE_DECODE: {
+            "class_type": "VAEDecode",
+            "inputs": {"samples": [NODE_KSAMPLER, 0], "vae": [NODE_CHECKPOINT, 2]},
+        },
+        "save_video": {
+            "class_type": "SaveAnimatedWEBP",
+            "inputs": {
+                "filename_prefix": filename_prefix,
+                "fps": float(fps),
+                "lossless": False,
+                "quality": 85,
+                "method": "default",
+                "images": [NODE_VAE_DECODE, 0],
+            },
+        },
+    }
+
+    if reference_image_name:
+        workflow[NODE_LOAD_IMAGE] = {
+            "class_type": "LoadImage",
+            "inputs": {"image": reference_image_name},
+        }
+        workflow["ltxv_img2vid"] = {
+            "class_type": "LTXVImgToVideo",
+            "inputs": {
+                "positive": ["ltxv_cond", 0],
+                "negative": ["ltxv_cond", 1],
+                "vae": [NODE_CHECKPOINT, 2],
+                "image": [NODE_LOAD_IMAGE, 0],
+                "width": width,
+                "height": height,
+                "length": length,
+                "batch_size": 1,
+                "strength": 1.0,
+            },
+        }
+        pos_ref = ["ltxv_img2vid", 0]
+        neg_ref = ["ltxv_img2vid", 1]
+        latent_ref = ["ltxv_img2vid", 2]
+    else:
+        workflow[NODE_EMPTY_LATENT] = {
+            "class_type": "EmptyLTXVLatentVideo",
+            "inputs": {"width": width, "height": height, "length": length, "batch_size": 1},
+        }
+        pos_ref = ["ltxv_cond", 0]
+        neg_ref = ["ltxv_cond", 1]
+        latent_ref = [NODE_EMPTY_LATENT, 0]
+
+    workflow[NODE_KSAMPLER] = {
+        "class_type": "KSampler",
+        "inputs": {
+            "seed": actual_seed,
+            "steps": steps,
+            "cfg": cfg,
+            "sampler_name": "euler",
+            "scheduler": "normal",
+            "denoise": 1.0,
+            "model": [NODE_CHECKPOINT, 0],
+            "positive": pos_ref,
+            "negative": neg_ref,
+            "latent_image": latent_ref,
+        },
+    }
+    return workflow

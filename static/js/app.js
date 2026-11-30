@@ -446,6 +446,55 @@ async function generatePost() {
   }
 }
 
+async function generateVideo() {
+  const subject = document.getElementById('subject').value;
+  const setting = document.getElementById('setting').value;
+  const details = document.getElementById('details').value;
+  const btn = document.getElementById('btn-generate-video');
+  const skel = document.getElementById('stage-skeleton');
+  btn.disabled = true;
+  skel.classList.add('active');
+  document.getElementById('genStatus').innerText = 'LTX-Video RTX 5050 üzerinde video üretiyor...';
+
+  try {
+    const res = await fetch('/api/v1/video/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: subject,
+        subject,
+        setting,
+        details,
+        reference_filename: selectedReferenceFilename,
+        llm_provider: document.getElementById('llm_provider').value,
+        platform: document.getElementById('platform').value,
+        lang: document.getElementById('lang').value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('genStatus').innerText = data.detail || 'Video üretim hatası';
+      showToast(data.detail || 'Video üretimi başarısız');
+      return;
+    }
+    const name = data.video_path.split(/[\\/]/).pop();
+    document.getElementById('stage-empty').style.display = 'none';
+    const img = document.getElementById('stage-img');
+    img.src = `/outputs/${name}`;
+    img.style.display = 'block';
+    document.getElementById('stage-prompt').innerText = data.prompt;
+    document.getElementById('stage-caption').innerText = data.caption;
+    document.getElementById('stage-meta').style.display = 'block';
+    document.getElementById('stage-approve').onclick = () => approvePost(data.id);
+    document.getElementById('genStatus').innerText = 'Video üretildi!';
+    showToast('LTX-Video hazır.');
+    loadPosts();
+  } finally {
+    btn.disabled = false;
+    skel.classList.remove('active');
+  }
+}
+
 async function saveSettings() {
   await fetch('/api/settings', {
     method: 'POST',

@@ -25,6 +25,7 @@ from comfyui_mcp.workflows import (
     NODE_VAE_ENCODE,
     build_controlnet_workflow,
     build_img2img_workflow,
+    build_ltx_video_workflow,
     build_txt2img_workflow,
 )
 
@@ -87,6 +88,16 @@ def test_build_img2img_workflow():
     assert wf[NODE_VAE_ENCODE]["class_type"] == "VAEEncode"
     assert wf[NODE_KSAMPLER]["inputs"]["latent_image"] == [NODE_VAE_ENCODE, 0]
     assert wf[NODE_KSAMPLER]["inputs"]["denoise"] == 0.45
+
+
+def test_build_ltx_video_workflow():
+    t2v = build_ltx_video_workflow(prompt="ocean waves", seed=11)
+    assert t2v[NODE_EMPTY_LATENT]["class_type"] == "EmptyLTXVLatentVideo"
+    assert t2v["save_video"]["class_type"] == "SaveAnimatedWEBP"
+
+    i2v = build_ltx_video_workflow(prompt="ocean waves", reference_image_name="wave.png", seed=12)
+    assert i2v["ltxv_img2vid"]["class_type"] == "LTXVImgToVideo"
+    assert i2v[NODE_LOAD_IMAGE]["inputs"]["image"] == "wave.png"
 
 
 @pytest.mark.asyncio
