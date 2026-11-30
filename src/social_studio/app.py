@@ -1,7 +1,9 @@
 """FastAPI web application for Local Social Media Content Studio."""
 
+import asyncio
 import base64
 import hmac
+import json
 import random
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,7 +12,7 @@ from typing import Any
 import httpx
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, Security, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.security.api_key import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -53,6 +55,13 @@ LOGOS_DIR.mkdir(parents=True, exist_ok=True)
 _scheduler = AsyncIOScheduler()
 _comfy = ComfyUIClient(base_url=COMFYUI_URL, output_dir=OUTPUTS_DIR)
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+_latest_progress: dict[str, Any] = {"value": 0, "max": 100, "percent": 0, "stage": "idle"}
+
+
+def _update_progress(value: int, max_val: int) -> None:
+    pct = min(100, max(0, int(value * 100 / max(1, max_val))))
+    _latest_progress.update({"value": value, "max": max_val, "percent": pct, "stage": "sampling"})
+
 
 ASPECT_RATIOS = {
     "1:1": (1024, 1024),
@@ -307,10 +316,15 @@ async def api_generate(req: GenerateRequest) -> dict[str, Any]:
             )
         workflows.append(wf)
 
+    _latest_progress.update({"value": 0, "max": 100, "percent": 0, "stage": "loading"})
     try:
-        results = [await _comfy.generate_image(wf) for wf in workflows]
+        results = [
+            await _comfy.generate_image(wf, on_progress=_update_progress) for wf in workflows
+        ]
     except ComfyUIError as exc:
+        _latest_progress.update({"stage": "error"})
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+    _latest_progress.update({"value": 100, "max": 100, "percent": 100, "stage": "done"})
 
     brand_cfg = db.get_settings()
     active_logo_name = Path(brand_cfg.get("active_logo", "eikairon_sample.png")).name
@@ -381,10 +395,13 @@ async def api_generate_video(req: VideoGenerateRequest) -> dict[str, Any]:
         steps=req.steps,
         seed=req.seed,
     )
+    _latest_progress.update({"value": 0, "max": 100, "percent": 0, "stage": "loading"})
     try:
-        paths = await _comfy.generate_image(workflow)
+        paths = await _comfy.generate_image(workflow, on_progress=_update_progress)
     except ComfyUIError as exc:
+        _latest_progress.update({"stage": "error"})
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+    _latest_progress.update({"value": 100, "max": 100, "percent": 100, "stage": "done"})
 
     post_id = db.create_post(
         topic=req.topic or req.subject,
@@ -526,6 +543,22 @@ async def api_flows() -> list[dict[str, Any]]:
             }
         )
     return flows
+
+
+@api_router.get("/progress")
+async def api_progress() -> StreamingResponse:
+    async def event_stream():
+        last_sent = ""
+        for _ in range(600):
+            payload = json.dumps(_latest_progress)
+            if payload != last_sent:
+                yield f"data: {payload}\n\n"
+                last_sent = payload
+            if _latest_progress.get("stage") in ("done", "error"):
+                break
+            await asyncio.sleep(0.25)
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
 @api_router.get("/status")

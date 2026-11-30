@@ -451,3 +451,16 @@ async def test_director_produce_autonomous_video(isolated_db: Path, tmp_path: Pa
             assert res.status_code == 200
             assert res.json()["status"] == "queued"
             mock_dir.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_api_progress_sse_stream(isolated_db: Path):
+    from social_studio import app as app_mod
+
+    app_mod._latest_progress.update({"value": 25, "max": 25, "percent": 100, "stage": "done"})
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        res = await client.get("/api/progress")
+        assert res.status_code == 200
+        assert "data:" in res.text
+        assert '"percent": 100' in res.text

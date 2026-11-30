@@ -374,6 +374,30 @@ function readFileAsBase64(file) {
   });
 }
 
+function startProgressStream() {
+  const wrap = document.getElementById('progress-wrap');
+  const fill = document.getElementById('progress-fill');
+  const txt = document.getElementById('progress-text');
+  wrap.style.display = 'flex';
+  fill.style.width = '0%';
+  txt.innerText = '%0 — Model VRAM\'e yükleniyor...';
+
+  const es = new EventSource('/api/progress');
+  es.onmessage = (ev) => {
+    try {
+      const p = JSON.parse(ev.data);
+      fill.style.width = `${p.percent || 0}%`;
+      if (p.stage === 'sampling') {
+        txt.innerText = `%${p.percent} — ${p.value}/${p.max} adım`;
+      } else if (p.stage === 'done') {
+        txt.innerText = '%100 — Tamamlandı!';
+        es.close();
+      }
+    } catch { /* ignore */ }
+  };
+  return es;
+}
+
 async function generatePost() {
   const subject = document.getElementById('subject').value;
   const setting = document.getElementById('setting').value;
@@ -389,6 +413,7 @@ async function generatePost() {
   const skel = document.getElementById('stage-skeleton');
   btn.disabled = true;
   skel.classList.add('active');
+  const es = startProgressStream();
   document.getElementById('genStatus').innerText = 'Prompt iyileştiriliyor ve RTX 5050 üzerinde üretiliyor...';
 
   try {
@@ -443,6 +468,7 @@ async function generatePost() {
     showToast(`${data.count || 1} adet kare hazır.`);
     loadPosts();
   } finally {
+    es.close();
     btn.disabled = false;
     skel.classList.remove('active');
   }
@@ -461,6 +487,7 @@ async function generateVideo() {
   const skel = document.getElementById('stage-skeleton');
   btn.disabled = true;
   skel.classList.add('active');
+  const es = startProgressStream();
   document.getElementById('genStatus').innerText = withAudio
     ? 'Yönetmen Ajanı sesli MP4 video üretiyor...'
     : 'LTX-Video RTX 5050 üzerinde video üretiyor...';
@@ -528,6 +555,7 @@ async function generateVideo() {
     showToast('Video hazır.');
     loadPosts();
   } finally {
+    es.close();
     btn.disabled = false;
     skel.classList.remove('active');
   }

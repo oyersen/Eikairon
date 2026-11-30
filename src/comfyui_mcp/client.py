@@ -1,9 +1,11 @@
 """Async HTTP/WebSocket client for local ComfyUI API."""
 
 import asyncio
+import inspect
 import json
 import os
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -67,7 +69,12 @@ class ComfyUIClient:
             except httpx.HTTPError as exc:
                 raise ComfyUIError(f"Failed to queue prompt: {exc}") from exc
 
-    async def wait_for_completion(self, prompt_id: str, client_id: str) -> None:
+    async def wait_for_completion(
+        self,
+        prompt_id: str,
+        client_id: str,
+        on_progress: Callable[[int, int], Any] | None = None,
+    ) -> None:
         """Wait via WebSocket until the given prompt_id finishes executing."""
         ws_endpoint = f"{self.ws_url}/ws?clientId={client_id}"
         try:
@@ -77,11 +84,19 @@ class ComfyUIClient:
                     if isinstance(raw, bytes):
                         continue
                     msg = json.loads(raw)
-                    if msg.get("type") == "executing":
+                    msg_type = msg.get("type")
+                    if msg_type == "progress" and on_progress is not None:
+                        pdata = msg.get("data", {})
+                        val = int(pdata.get("value", 0))
+                        max_val = max(1, int(pdata.get("max", 1)))
+                        res = on_progress(val, max_val)
+                        if inspect.isawaitable(res):
+                            await res
+                    elif msg_type == "executing":
                         data = msg.get("data", {})
                         if data.get("node") is None and data.get("prompt_id") == prompt_id:
                             return
-                    elif msg.get("type") == "execution_error":
+                    elif msg_type == "execution_error":
                         data = msg.get("data", {})
                         if data.get("prompt_id") == prompt_id:
                             raise ComfyUIError(
@@ -126,11 +141,15 @@ class ComfyUIClient:
             except (httpx.HTTPError, KeyError) as exc:
                 raise ComfyUIError(f"Failed to upload reference image: {exc}") from exc
 
-    async def generate_image(self, workflow: dict[str, Any]) -> list[Path]:
+    async def generate_image(
+        self,
+        workflow: dict[str, Any],
+        on_progress: Callable[[int, int], Any] | None = None,
+    ) -> list[Path]:
         """Queue a workflow, wait for completion, and download all output images."""
         client_id = str(uuid.uuid4())
         prompt_id = await self.queue_prompt(workflow, client_id)
-        await self.wait_for_completion(prompt_id, client_id)
+        await self.wait_for_completion(prompt_id, client_id, on_progress=on_progress)
         history = await self.get_history(prompt_id)
 
         saved_paths: list[Path] = []
