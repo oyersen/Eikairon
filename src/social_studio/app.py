@@ -187,6 +187,13 @@ class VideoGenerateRequest(BaseModel):
 
 class DirectorRequest(BaseModel):
     topic: str
+    setting: str = ""
+    details: str = ""
+    reference_filename: str | None = None
+    width: int = 768
+    height: int = 512
+    length: int = 49
+    fps: int = 24
     lang: str = "tr"
     platform: str = "instagram"
     llm_provider: str = LLM_PROVIDER
@@ -394,6 +401,12 @@ async def api_generate_video(req: VideoGenerateRequest) -> dict[str, Any]:
 async def api_director_produce(req: DirectorRequest) -> dict[str, Any]:
     if not await ensure_comfyui_running():
         raise HTTPException(status_code=503, detail="ComfyUI motoru başlatılamadı.")
+    ref_name: str | None = None
+    if req.reference_filename:
+        ref_path = OUTPUTS_DIR / Path(req.reference_filename).name
+        if not ref_path.is_file():
+            raise HTTPException(status_code=404, detail="Seçili referans görsel bulunamadı.")
+        ref_name = await _comfy.upload_image_bytes(ref_path.read_bytes())
     try:
         return await produce_autonomous_video(
             topic=req.topic,
@@ -401,6 +414,13 @@ async def api_director_produce(req: DirectorRequest) -> dict[str, Any]:
             lang=req.lang,
             platform=req.platform,
             llm_provider=req.llm_provider,
+            setting=req.setting,
+            details=req.details,
+            reference_image_name=ref_name,
+            width=req.width,
+            height=req.height,
+            length=req.length,
+            fps=req.fps,
         )
     except ComfyUIError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

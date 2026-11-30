@@ -18,11 +18,23 @@ async def produce_autonomous_video(
     lang: str = "tr",
     platform: str = "instagram",
     llm_provider: str = "ollama",
+    setting: str = "",
+    details: str = "",
+    reference_image_name: str | None = None,
+    width: int = 768,
+    height: int = 512,
+    length: int = 49,
+    fps: int = 24,
     db_path: Path | None = None,
 ) -> dict[str, Any]:
     """Generate script, speech, LTX-Video clip, and final branded MP4 autonomously."""
     base_prompt, caption = build_prompt_and_caption(
-        topic=topic, subject=topic, platform=platform, lang=lang
+        topic=topic,
+        subject=topic,
+        setting=setting,
+        details=details,
+        platform=platform,
+        lang=lang,
     )
     visual_prompt = await enhance_prompt_with_llm(base_prompt, provider_id=llm_provider)
 
@@ -32,7 +44,14 @@ async def produce_autonomous_video(
         else f"{topic}. Discover the details and craftsmanship up close."
     )
 
-    wf = build_ltx_video_workflow(prompt=visual_prompt)
+    wf = build_ltx_video_workflow(
+        prompt=visual_prompt,
+        reference_image_name=reference_image_name,
+        width=width,
+        height=height,
+        length=length,
+        fps=fps,
+    )
     raw_paths = await comfy_client.generate_image(wf)
     raw_video = raw_paths[0]
 
@@ -50,6 +69,7 @@ async def produce_autonomous_video(
         output_mp4=final_mp4,
         audio_path=audio_path,
         logo_path=logo_path if logo_path.is_file() else None,
+        fps=fps,
     )
 
     post_id = db.create_post(

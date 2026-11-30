@@ -470,6 +470,13 @@ async function generateVideo() {
     const payload = withAudio
       ? {
           topic: subject || 'modern studio',
+          setting,
+          details,
+          reference_filename: selectedReferenceFilename,
+          width: vw,
+          height: vh,
+          length: vlen,
+          fps: vfps,
           lang: document.getElementById('lang').value,
           platform: document.getElementById('platform').value,
           llm_provider: document.getElementById('llm_provider').value
