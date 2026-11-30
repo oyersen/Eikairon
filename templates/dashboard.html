@@ -202,6 +202,28 @@
                 </div>
               </details>
 
+              <details class="accordion">
+                <summary>Video &amp; Seslendirme Ayarları (LTX-Video)</summary>
+                <div class="accordion-body">
+                  <div class="form-grid-3" style="margin-bottom:10px;">
+                    <select id="video_size" title="Video Boyutu">
+                      <option value="768x512" selected>768×512 (Yatay)</option>
+                      <option value="512x768">512×768 (Dikey Reels)</option>
+                      <option value="512x512">512×512 (Kare)</option>
+                    </select>
+                    <select id="video_length" title="Video Süresi">
+                      <option value="49" selected>2 sn (49 kare)</option>
+                      <option value="73">3 sn (73 kare)</option>
+                      <option value="97">4 sn (97 kare)</option>
+                    </select>
+                    <input id="video_fps" type="number" min="12" max="30" value="24" title="FPS" />
+                  </div>
+                  <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
+                    <input id="video_with_audio" type="checkbox" /> Sesli MP4 Üret (Otonom Yönetmen + TTS)
+                  </label>
+                </div>
+              </details>
+
               <div style="display:flex; gap:10px;">
                 <button id="btn-generate" class="btn btn-primary" style="flex:2;" onclick="generatePost()">Kareyi Üret</button>
                 <button id="btn-generate-video" class="btn btn-secure" style="flex:1;" onclick="generateVideo()">Video Üret (LTX)</button>
@@ -215,6 +237,7 @@
               <div class="stage-frame">
                 <div id="stage-skeleton" class="skeleton">RTX 5050 kareyi işliyor...</div>
                 <img id="stage-img" src="" alt="Üretilen kare" style="display:none;" />
+                <video id="stage-video" controls autoplay loop style="display:none; width:100%; height:100%; object-fit:contain;"></video>
                 <div id="stage-empty" class="stage-placeholder">
                   Ürettiğiniz kare burada görünecek.<br />Sol panelden sahnenizi kurgulayın.
                 </div>

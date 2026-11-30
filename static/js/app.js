@@ -429,6 +429,8 @@ async function generatePost() {
     }
     const name = data.image_path.split(/[\\/]/).pop();
     document.getElementById('stage-empty').style.display = 'none';
+    const vid = document.getElementById('stage-video');
+    vid.style.display = 'none';
     const img = document.getElementById('stage-img');
     img.src = `/outputs/${name}`;
     img.style.display = 'block';
@@ -450,26 +452,47 @@ async function generateVideo() {
   const subject = document.getElementById('subject').value;
   const setting = document.getElementById('setting').value;
   const details = document.getElementById('details').value;
+  const withAudio = document.getElementById('video_with_audio').checked;
+  const [vw, vh] = (document.getElementById('video_size').value || '768x512').split('x').map(Number);
+  const vlen = parseInt(document.getElementById('video_length').value || '49', 10);
+  const vfps = parseInt(document.getElementById('video_fps').value || '24', 10);
+
   const btn = document.getElementById('btn-generate-video');
   const skel = document.getElementById('stage-skeleton');
   btn.disabled = true;
   skel.classList.add('active');
-  document.getElementById('genStatus').innerText = 'LTX-Video RTX 5050 üzerinde video üretiyor...';
+  document.getElementById('genStatus').innerText = withAudio
+    ? 'Yönetmen Ajanı sesli MP4 video üretiyor...'
+    : 'LTX-Video RTX 5050 üzerinde video üretiyor...';
 
   try {
-    const res = await fetch('/api/v1/video/generate', {
+    const endpoint = withAudio ? '/api/v1/director/produce' : '/api/v1/video/generate';
+    const payload = withAudio
+      ? {
+          topic: subject || 'modern studio',
+          lang: document.getElementById('lang').value,
+          platform: document.getElementById('platform').value,
+          llm_provider: document.getElementById('llm_provider').value
+        }
+      : {
+          topic: subject,
+          subject,
+          setting,
+          details,
+          reference_filename: selectedReferenceFilename,
+          width: vw,
+          height: vh,
+          length: vlen,
+          fps: vfps,
+          llm_provider: document.getElementById('llm_provider').value,
+          platform: document.getElementById('platform').value,
+          lang: document.getElementById('lang').value
+        };
+
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        topic: subject,
-        subject,
-        setting,
-        details,
-        reference_filename: selectedReferenceFilename,
-        llm_provider: document.getElementById('llm_provider').value,
-        platform: document.getElementById('platform').value,
-        lang: document.getElementById('lang').value
-      })
+      body: JSON.stringify(payload)
     });
     const data = await res.json();
     if (!res.ok) {
@@ -480,14 +503,22 @@ async function generateVideo() {
     const name = data.video_path.split(/[\\/]/).pop();
     document.getElementById('stage-empty').style.display = 'none';
     const img = document.getElementById('stage-img');
-    img.src = `/outputs/${name}`;
-    img.style.display = 'block';
+    const vid = document.getElementById('stage-video');
+    if (name.endsWith('.mp4')) {
+      img.style.display = 'none';
+      vid.src = `/outputs/${name}`;
+      vid.style.display = 'block';
+    } else {
+      vid.style.display = 'none';
+      img.src = `/outputs/${name}`;
+      img.style.display = 'block';
+    }
     document.getElementById('stage-prompt').innerText = data.prompt;
     document.getElementById('stage-caption').innerText = data.caption;
     document.getElementById('stage-meta').style.display = 'block';
     document.getElementById('stage-approve').onclick = () => approvePost(data.id);
     document.getElementById('genStatus').innerText = 'Video üretildi!';
-    showToast('LTX-Video hazır.');
+    showToast('Video hazır.');
     loadPosts();
   } finally {
     btn.disabled = false;
