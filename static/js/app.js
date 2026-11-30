@@ -28,6 +28,15 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 3500);
 }
 
+function goStudioStep(step) {
+  document.querySelectorAll('.studio-step').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.wiz-pill').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById(`studio-step-${step}`);
+  if (target) target.classList.add('active');
+  const pill = document.querySelector(`.wiz-pill[data-step="${step}"]`);
+  if (pill) pill.classList.add('active');
+}
+
 function selectRatio(ratio, btn) {
   document.getElementById('aspect_ratio').value = ratio;
   document.querySelectorAll('.ratio-pill').forEach(p => p.classList.remove('active'));

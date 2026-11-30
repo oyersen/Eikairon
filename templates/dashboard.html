@@ -71,31 +71,30 @@
         <section id="studio" class="tab-panel active">
           <div class="studio-grid">
             <div class="card">
-              <h3 class="card-title">Sahne Kurgusu</h3>
-              <div class="field-group">
-                <label class="field-label" for="subject">Ana Özne (Ne?)</label>
-                <input id="subject" type="text" placeholder="Örn: lüks mekanik kol saati" />
-              </div>
-              <div class="form-grid-2">
-                <div class="field-group">
-                  <label class="field-label" for="setting">Ortam / Mekan</label>
-                  <input id="setting" type="text" placeholder="Örn: siyah mermer masa" />
-                </div>
-                <div class="field-group">
-                  <label class="field-label" for="details">Ek Detaylar</label>
-                  <input id="details" type="text" placeholder="Örn: su damlaları, sıcak yansıma" />
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h3 class="card-title" style="margin:0;">Sahne Kurgusu</h3>
+                <div class="wizard-nav" role="tablist">
+                  <button type="button" class="wiz-pill active" data-step="1" onclick="goStudioStep(1)">1. Fikir</button>
+                  <button type="button" class="wiz-pill" data-step="2" onclick="goStudioStep(2)">2. Stil</button>
+                  <button type="button" class="wiz-pill" data-step="3" onclick="goStudioStep(3)">3. Çıktı</button>
                 </div>
               </div>
 
-              <div class="form-grid-2">
+              <!-- STEP 1: FİKİR -->
+              <div id="studio-step-1" class="studio-step active">
                 <div class="field-group">
-                  <label class="field-label" for="profile_id">Model Profili</label>
-                  <select id="profile_id">
-                    <option value="realvisxl" selected>RealVisXL V5.0 (Fotorealizm - 30 Adım)</option>
-                    <option value="juggernaut_xl">Juggernaut XL v9 (Sinematik - 35 Adım)</option>
-                    <option value="studio_sdxl">SDXL 1.0 Base (Stüdyo - 25 Adım)</option>
-                    <option value="fast_turbo">SDXL Turbo (Hızlı Taslak - 6 Adım)</option>
-                  </select>
+                  <label class="field-label" for="subject">Ana Özne (Ne?)</label>
+                  <input id="subject" type="text" placeholder="Örn: lüks mekanik kol saati" />
+                </div>
+                <div class="form-grid-2">
+                  <div class="field-group">
+                    <label class="field-label" for="setting">Ortam / Mekan</label>
+                    <input id="setting" type="text" placeholder="Örn: siyah mermer masa" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="details">Ek Detaylar</label>
+                    <input id="details" type="text" placeholder="Örn: su damlaları, sıcak yansıma" />
+                  </div>
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="llm_provider">Prompt İyileştirici (AI)</label>
@@ -106,23 +105,34 @@
                     <option value="anthropic">Claude API</option>
                   </select>
                 </div>
-              </div>
-
-              <div class="field-group">
-                <span class="field-label">En-Boy Oranı</span>
-                <div class="ratio-pills" id="ratio-pills">
-                  <button type="button" class="ratio-pill active" data-ratio="1:1" onclick="selectRatio('1:1', this)">1:1 Kare</button>
-                  <button type="button" class="ratio-pill" data-ratio="4:5" onclick="selectRatio('4:5', this)">4:5 Dikey</button>
-                  <button type="button" class="ratio-pill" data-ratio="9:16" onclick="selectRatio('9:16', this)">9:16 Story</button>
-                  <button type="button" class="ratio-pill" data-ratio="16:9" onclick="selectRatio('16:9', this)">16:9 Yatay</button>
-                  <button type="button" class="ratio-pill" data-ratio="fast_512" onclick="selectRatio('fast_512', this)">512px Test</button>
+                <div style="display:flex; justify-content:flex-end;">
+                  <button type="button" class="btn btn-primary" style="width:auto; padding:10px 22px;" onclick="goStudioStep(2)">Devam Et →</button>
                 </div>
-                <input id="aspect_ratio" type="hidden" value="1:1" />
               </div>
 
-              <details class="accordion">
-                <summary>Kamera, Işık &amp; Film Stili</summary>
-                <div class="accordion-body form-grid-2">
+              <!-- STEP 2: STİL & REFERANS -->
+              <div id="studio-step-2" class="studio-step">
+                <div class="field-group">
+                  <label class="field-label" for="profile_id">Model Profili</label>
+                  <select id="profile_id">
+                    <option value="realvisxl" selected>RealVisXL V5.0 (Fotorealizm - 30 Adım)</option>
+                    <option value="juggernaut_xl">Juggernaut XL v9 (Sinematik - 35 Adım)</option>
+                    <option value="studio_sdxl">SDXL 1.0 Base (Stüdyo - 25 Adım)</option>
+                    <option value="fast_turbo">SDXL Turbo (Hızlı Taslak - 6 Adım)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <span class="field-label">En-Boy Oranı</span>
+                  <div class="ratio-pills" id="ratio-pills">
+                    <button type="button" class="ratio-pill active" data-ratio="1:1" onclick="selectRatio('1:1', this)">1:1 Kare</button>
+                    <button type="button" class="ratio-pill" data-ratio="4:5" onclick="selectRatio('4:5', this)">4:5 Dikey</button>
+                    <button type="button" class="ratio-pill" data-ratio="9:16" onclick="selectRatio('9:16', this)">9:16 Story</button>
+                    <button type="button" class="ratio-pill" data-ratio="16:9" onclick="selectRatio('16:9', this)">16:9 Yatay</button>
+                    <button type="button" class="ratio-pill" data-ratio="fast_512" onclick="selectRatio('fast_512', this)">512px Test</button>
+                  </div>
+                  <input id="aspect_ratio" type="hidden" value="1:1" />
+                </div>
+                <div class="form-grid-2" style="margin-bottom:12px;">
                   <select id="shot_type">
                     <option value="auto">Çekim: Otomatik</option>
                     <option value="product">Ürün Çekimi</option>
@@ -157,77 +167,81 @@
                     <option value="minimal_pastel">Minimalist Pastel</option>
                   </select>
                 </div>
-              </details>
-
-              <details class="accordion">
-                <summary>ControlNet Referans &amp; Çıktı Seçenekleri</summary>
-                <div class="accordion-body">
-                  <div class="form-grid-2" style="margin-bottom:10px;">
-                    <select id="control_type">
-                      <option value="none">Referans Modu: Yok</option>
-                      <option value="img2img">Karakter / Stil Koruma (Img2Img)</option>
-                      <option value="canny">Yapı / Çizgi Koruma (ControlNet Canny)</option>
-                    </select>
-                    <input id="reference_image" type="file" accept="image/*" />
-                  </div>
-                  <div id="ref-active-bar" style="display:none; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; margin-bottom:10px; border-radius:8px; background:rgba(99,102,241,0.1); font-size:12px;">
-                    <span id="ref-active-label">Referans: -</span>
-                    <button type="button" class="btn btn-del" onclick="clearReference()">Temizle</button>
-                  </div>
-                  <div class="form-grid-3" style="margin-bottom:10px;">
-                    <select id="platform">
-                      <option value="instagram">Instagram</option>
-                      <option value="linkedin">LinkedIn</option>
-                    </select>
-                    <select id="lang">
-                      <option value="tr">Caption: TR</option>
-                      <option value="en">Caption: EN</option>
-                    </select>
-                    <input id="batch_count" type="number" min="1" max="5" value="1" title="Adet (1-5)" />
-                  </div>
-                  <div class="form-grid-3" style="margin-bottom:10px;">
-                    <input id="overlay_title" type="text" placeholder="Görsel Üzeri Başlık (opsiyonel)" />
-                    <input id="negative_prompt" type="text" value="blurry, watermark, text, low quality, deformed" placeholder="Negatif prompt" />
-                    <input id="denoise" type="number" step="0.05" min="0.20" max="0.90" value="0.55" title="Img2Img Değişim Gücü (0.20-0.90)" />
-                  </div>
-                  <div style="display:flex; gap:16px; flex-wrap:wrap;">
-                    <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
-                      <input id="upscale" type="checkbox" /> 2x Upscale (4x-UltraSharp)
-                    </label>
-                    <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
-                      <input id="apply_logo" type="checkbox" /> Aktif Filigran / Logo Ekle
-                    </label>
-                  </div>
-                  <input id="quality" type="hidden" value="balanced" />
+                <div class="form-grid-2" style="margin-bottom:10px;">
+                  <select id="control_type">
+                    <option value="none">Referans Modu: Yok</option>
+                    <option value="img2img">Karakter / Stil Koruma (Img2Img)</option>
+                    <option value="canny">Yapı / Çizgi Koruma (ControlNet Canny)</option>
+                  </select>
+                  <input id="reference_image" type="file" accept="image/*" />
                 </div>
-              </details>
+                <div id="ref-active-bar" style="display:none; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; margin-bottom:10px; border-radius:8px; background:rgba(99,102,241,0.1); font-size:12px;">
+                  <span id="ref-active-label">Referans: -</span>
+                  <button type="button" class="btn btn-del" onclick="clearReference()">Temizle</button>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                  <button type="button" class="btn" onclick="goStudioStep(1)">← Geri</button>
+                  <button type="button" class="btn btn-primary" style="width:auto; padding:10px 22px;" onclick="goStudioStep(3)">Devam Et →</button>
+                </div>
+              </div>
 
-              <details class="accordion">
-                <summary>Video &amp; Seslendirme Ayarları (LTX-Video)</summary>
-                <div class="accordion-body">
-                  <div class="form-grid-3" style="margin-bottom:10px;">
-                    <select id="video_size" title="Video Boyutu">
-                      <option value="768x512" selected>768×512 (Yatay)</option>
-                      <option value="512x768">512×768 (Dikey Reels)</option>
-                      <option value="512x512">512×512 (Kare)</option>
-                    </select>
-                    <select id="video_length" title="Video Süresi">
-                      <option value="49" selected>2 sn (49 kare)</option>
-                      <option value="73">3 sn (73 kare)</option>
-                      <option value="97">4 sn (97 kare)</option>
-                    </select>
-                    <input id="video_fps" type="number" min="12" max="30" value="24" title="FPS" />
-                  </div>
+              <!-- STEP 3: ÇIKTI & ÜRETİM -->
+              <div id="studio-step-3" class="studio-step">
+                <div class="form-grid-3" style="margin-bottom:10px;">
+                  <select id="platform">
+                    <option value="instagram">Instagram</option>
+                    <option value="linkedin">LinkedIn</option>
+                  </select>
+                  <select id="lang">
+                    <option value="tr">Caption: TR</option>
+                    <option value="en">Caption: EN</option>
+                  </select>
+                  <input id="batch_count" type="number" min="1" max="5" value="1" title="Adet (1-5)" />
+                </div>
+                <div class="form-grid-3" style="margin-bottom:10px;">
+                  <input id="overlay_title" type="text" placeholder="Görsel Üzeri Başlık" />
+                  <input id="negative_prompt" type="text" value="blurry, watermark, text, low quality, deformed" placeholder="Negatif prompt" />
+                  <input id="denoise" type="number" step="0.05" min="0.20" max="0.90" value="0.55" title="Img2Img Gücü" />
+                </div>
+                <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px;">
                   <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
-                    <input id="video_with_audio" type="checkbox" /> Sesli MP4 Üret (Otonom Yönetmen + TTS)
+                    <input id="upscale" type="checkbox" /> 2x Upscale
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
+                    <input id="apply_logo" type="checkbox" /> Aktif Filigran Ekle
                   </label>
                 </div>
-              </details>
+                <input id="quality" type="hidden" value="balanced" />
 
-              <div style="display:flex; gap:10px;">
-                <button id="btn-generate" class="btn btn-primary" style="flex:2;" onclick="generatePost()">Kareyi Üret</button>
-                <button id="btn-generate-video" class="btn btn-secure" style="flex:1;" onclick="generateVideo()">Video Üret (LTX)</button>
+                <details class="accordion" style="margin-bottom:14px;">
+                  <summary>Video Ayarları (LTX-Video)</summary>
+                  <div class="accordion-body">
+                    <div class="form-grid-3" style="margin-bottom:10px;">
+                      <select id="video_size" title="Video Boyutu">
+                        <option value="768x512" selected>768×512 (Yatay)</option>
+                        <option value="512x768">512×768 (Dikey Reels)</option>
+                        <option value="512x512">512×512 (Kare)</option>
+                      </select>
+                      <select id="video_length" title="Video Süresi">
+                        <option value="49" selected>2 sn (49 kare)</option>
+                        <option value="73">3 sn (73 kare)</option>
+                        <option value="97">4 sn (97 kare)</option>
+                      </select>
+                      <input id="video_fps" type="number" min="12" max="30" value="24" title="FPS" />
+                    </div>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);">
+                      <input id="video_with_audio" type="checkbox" /> Sesli MP4 Üret (Otonom Yönetmen + TTS)
+                    </label>
+                  </div>
+                </details>
+
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <button type="button" class="btn" onclick="goStudioStep(2)">←</button>
+                  <button id="btn-generate" class="btn btn-primary" style="flex:2;" onclick="generatePost()">Kareyi Üret</button>
+                  <button id="btn-generate-video" class="btn btn-secure" style="flex:1;" onclick="generateVideo()">Video Üret</button>
+                </div>
               </div>
+
               <div id="progress-wrap" class="progress-wrap" style="display:none;">
                 <div class="pipeline-steps">
                   <span id="step-ai" class="p-step active">1. Prompt AI</span>
