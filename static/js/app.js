@@ -675,6 +675,7 @@ async function saveSocialTokens() {
 }
 
 checkStatus();
+setInterval(checkStatus, 10000);
 loadSettings();
 loadLogos();
 loadPosts();
