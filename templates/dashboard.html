@@ -229,6 +229,15 @@
                 <button id="btn-generate-video" class="btn btn-secure" style="flex:1;" onclick="generateVideo()">Video Üret (LTX)</button>
               </div>
               <div id="progress-wrap" class="progress-wrap" style="display:none;">
+                <div class="pipeline-steps">
+                  <span id="step-ai" class="p-step active">1. Prompt AI</span>
+                  <span class="p-arrow">→</span>
+                  <span id="step-gpu" class="p-step">2. GPU Üretim</span>
+                  <span class="p-arrow">→</span>
+                  <span id="step-post" class="p-step">3. Kurgu &amp; Marka</span>
+                  <span class="p-arrow">→</span>
+                  <span id="step-done" class="p-step">4. Hazır</span>
+                </div>
                 <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
                 <div id="progress-text" class="progress-text">%0 — Hazırlanıyor...</div>
               </div>

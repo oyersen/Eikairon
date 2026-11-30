@@ -393,30 +393,50 @@ details.accordion[open] .accordion-body { margin-top: 12px; }
 }
 
 .btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.25); }
+.btn:active { transform: scale(0.98); }
 
 .btn-primary {
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
-  border: none;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #09090b;
   width: 100%;
   padding: 12px 18px;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
+
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+  transform: translateX(-100%);
+  transition: transform 0.55s ease;
+}
+
+.btn-primary:hover::after { transform: translateX(100%); }
 
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 12px 30px rgba(245, 158, 11, 0.4);
 }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
 .btn-ok { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.35); color: #4ade80; padding: 6px 10px; font-size: 12px; }
 .btn-del { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #f87171; padding: 6px 10px; font-size: 12px; }
 .btn-secure {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(6, 182, 212, 0.18));
-  border-color: rgba(99, 102, 241, 0.45);
-  color: #a5b4fc;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.26), rgba(6, 182, 212, 0.22));
+  border: 1px solid rgba(99, 102, 241, 0.5);
+  color: #c7d2fe;
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.btn-secure:hover {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.38), rgba(6, 182, 212, 0.3));
+  box-shadow: 0 10px 26px rgba(99, 102, 241, 0.3);
 }
 
 /* Stage / Live Preview */
@@ -460,11 +480,29 @@ details.accordion[open] .accordion-body { margin-top: 12px; }
 .skeleton.active { display: grid; }
 
 .progress-wrap {
-  margin-top: 12px;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 9, 12, 0.65);
+  border: 1px solid var(--border);
 }
+
+.pipeline-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.p-step { color: var(--text-dim); transition: color 0.2s ease; }
+.p-step.active { color: #fbbf24; font-weight: 700; }
+.p-step.done { color: #4ade80; }
+.p-arrow { color: var(--text-dim); font-size: 10px; }
 
 .progress-track {
   width: 100%;

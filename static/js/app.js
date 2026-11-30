@@ -374,22 +374,35 @@ function readFileAsBase64(file) {
   });
 }
 
+function _setPipelineStep(activeId, doneIds) {
+  ['step-ai', 'step-gpu', 'step-post', 'step-done'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'p-step';
+    if (doneIds.includes(id)) el.classList.add('done');
+    else if (id === activeId) el.classList.add('active');
+  });
+}
+
 function startProgressStream() {
   const wrap = document.getElementById('progress-wrap');
   const fill = document.getElementById('progress-fill');
   const txt = document.getElementById('progress-text');
   wrap.style.display = 'flex';
-  fill.style.width = '0%';
-  txt.innerText = '%0 — Model VRAM\'e yükleniyor...';
+  fill.style.width = '5%';
+  _setPipelineStep('step-ai', []);
+  txt.innerText = '%0 — Prompt AI & Model hazırlanıyor...';
 
   const es = new EventSource('/api/progress');
   es.onmessage = (ev) => {
     try {
       const p = JSON.parse(ev.data);
-      fill.style.width = `${p.percent || 0}%`;
+      fill.style.width = `${Math.max(5, p.percent || 0)}%`;
       if (p.stage === 'sampling') {
+        _setPipelineStep('step-gpu', ['step-ai']);
         txt.innerText = `%${p.percent} — ${p.value}/${p.max} adım`;
       } else if (p.stage === 'done') {
+        _setPipelineStep('step-done', ['step-ai', 'step-gpu', 'step-post', 'step-done']);
         txt.innerText = '%100 — Tamamlandı!';
         es.close();
       }
